@@ -1,0 +1,6 @@
+build/frames/
+build/preview/
+build/audio/*_tts.wav
+*.blend1
+*.tmp.png
+build/render.log
