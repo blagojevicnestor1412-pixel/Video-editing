@@ -4,3 +4,5 @@ build/audio/*_tts.wav
 *.blend1
 *.tmp.png
 build/render.log
+build/render_tt.log
+build/frames_tt/
