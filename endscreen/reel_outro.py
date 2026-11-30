@@ -181,10 +181,17 @@ def draw_logo(cv, t, a):
 
 
 # ------------------------------------------------------------------ title
+LINE1 = os.environ.get("OUTRO_LINE1", "CEO VLOG")
+LINE2 = os.environ.get("OUTRO_LINE2", "NA YOUTUBE-U")
+
+
 def draw_title(cv, t):
-    text = "CEO VLOG"
-    font = skia.Font(TF_MONT, 112)
+    text = LINE1
     tracking = 6
+    font = skia.Font(TF_MONT, 112)
+    full = sum(font.measureText(ch) for ch in text) + tracking * (len(text) - 1)
+    if full > 860:                      # longer first lines (e.g. a date) shrink to fit the safe area
+        font = skia.Font(TF_MONT, 112 * 860 / full)
     widths = [font.measureText(ch) for ch in text]
     x = W / 2 - (sum(widths) + tracking * (len(text) - 1)) / 2
     grad = skia.GradientShader.MakeLinear([(0, TITLE_Y - 90), (0, TITLE_Y)], [ci(WHITE), ci((214, 200, 255))])
@@ -203,9 +210,9 @@ def draw_title(cv, t):
     k = prog(t, 1.25, 1.85)
     if k > 0:
         e = ease_out_cubic(k)
-        f2 = skia.Font(TF_BOLD, 60)
+        f2 = skia.Font(TF_BOLD, int(os.environ.get("OUTRO_LINE2_SIZE", "60")))
         y2 = TITLE_Y + 74
-        tw = draw_text_center(cv, "NA YOUTUBE-U", W / 2, y2 + (1 - e) * 18, f2, fill_paint(CYAN, e), tracking=14)
+        tw = draw_text_center(cv, LINE2, W / 2, y2 + (1 - e) * 18, f2, fill_paint(CYAN, e), tracking=14)
         lp = ease_out_expo(prog(t, 1.4, 2.2))
         if lp > 0:
             gap, ln = tw / 2 + 34, 120 * lp
