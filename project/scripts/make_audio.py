@@ -336,7 +336,7 @@ sfx = reverb(sfx, 1.2, 0.15)
 # ------------------------------------------------------------------ NARACIJA
 LINES = [
     ("line1", "Hoću da kupim motor. Koliko teško može da bude?", 0.45, 165),
-    ("line2", "Pronaći motor nikad nije bilo lakše. Izabrati? E, to je već tvoj problem.", 21.75, 205),
+    ("line2", "Pronaći motor nikad nije bilo lakše. Izabrati? E, to je već tvoj problem.", 20.7, 205),
 ]
 voice = np.zeros(N)
 voice_info = []

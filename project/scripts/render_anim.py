@@ -3,7 +3,7 @@ import bpy, sys, os, time
 a = sys.argv[sys.argv.index("--")+1:]
 pct, samples, step, outdir = int(a[0]), int(a[1]), int(a[2]), a[3]
 start = int(a[4]) if len(a) > 4 else 1
-end = int(a[5]) if len(a) > 5 else 900
+end = int(a[5]) if len(a) > 5 else bpy.context.scene.frame_end
 s = bpy.context.scene
 s.render.resolution_percentage = pct
 s.eevee.taa_render_samples = samples

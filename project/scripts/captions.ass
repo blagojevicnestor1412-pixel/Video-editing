@@ -12,8 +12,8 @@ Style: Accent,Montserrat ExtraBold,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H6400000
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.45,0:00:02.05,Cap,,0,0,0,,{\fad(120,80)}Hoću da kupim motor.
-Dialogue: 0,0:00:02.05,0:00:04.00,Cap,,0,0,0,,{\fad(80,150)}Koliko teško može da bude?
-Dialogue: 0,0:00:21.75,0:00:23.85,Cap,,0,0,0,,{\fad(120,80)}Pronaći motor nikad nije bilo lakše.
-Dialogue: 0,0:00:23.85,0:00:24.70,Accent,,0,0,0,,{\fad(60,60)}Izabrati?
-Dialogue: 0,0:00:24.70,0:00:25.95,Cap,,0,0,0,,{\fad(60,150)}E, to je već tvoj problem.
+Dialogue: 0,0:00:00.45,0:00:01.95,Cap,,0,0,0,,{\fad(120,80)}Hoću da kupim motor.
+Dialogue: 0,0:00:02.15,0:00:03.80,Cap,,0,0,0,,{\fad(80,150)}Koliko teško može da bude?
+Dialogue: 0,0:00:20.70,0:00:23.05,Cap,,0,0,0,,{\fad(120,80)}Pronaći motor nikad nije bilo lakše.
+Dialogue: 0,0:00:23.20,0:00:24.10,Accent,,0,0,0,,{\fad(60,60)}Izabrati?
+Dialogue: 0,0:00:24.15,0:00:25.90,Cap,,0,0,0,,{\fad(60,150)}E, to je već tvoj problem.

@@ -1184,6 +1184,36 @@ for f, cam in [(1, cA), (121, cB), (301, cC1), (361, cC2), (421, cC3), (481, cD)
 scn.camera = cA
 
 # --------------------------------------------------------------------------
+# 60 FPS: animacija je autorizovana na 30 fps; razvuci sve kljuceve x2
+OUT_FPS = 60
+if OUT_FPS != FPS:
+    k = OUT_FPS / FPS
+    def remap(x): return (x - 1) * k + 1
+    datas = list(bpy.data.objects) + list(bpy.data.lights) + list(bpy.data.cameras) + \
+            list(bpy.data.materials) + list(bpy.data.worlds) + [scn]
+    for m in bpy.data.materials:
+        if m.node_tree: datas.append(m.node_tree)
+    for w in bpy.data.worlds:
+        if w.node_tree: datas.append(w.node_tree)
+    seen = set()
+    for d in datas:
+        ad = getattr(d, "animation_data", None)
+        if not ad or not ad.action or ad.action.name in seen: continue
+        seen.add(ad.action.name)
+        for fc in ad.action.fcurves:
+            for kp in fc.keyframe_points:
+                kp.co.x = remap(kp.co.x)
+                kp.handle_left.x = remap(kp.handle_left.x)
+                kp.handle_right.x = remap(kp.handle_right.x)
+            for mod in fc.modifiers:
+                if mod.type == "NOISE": mod.scale *= k
+            fc.update()
+    for mk in scn.timeline_markers:
+        mk.frame = int(remap(mk.frame))
+    scn.render.fps = OUT_FPS
+    scn.frame_end = int(END * k)
+    print("Retimed to", OUT_FPS, "fps,", scn.frame_end, "frames")
+
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 scn.render.filepath = os.path.join(ROOT, "build", "frames", "f_")
 bpy.ops.wm.save_as_mainfile(filepath=OUT, compress=True)
