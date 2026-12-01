@@ -10,7 +10,14 @@ SRC = open('edl.py').read().split("SRC='")[1].split("'")[0]
 FD = '/usr/share/fonts/opentype/inter/'
 F_BLACK, F_XB, F_BOLD, F_SEMI, F_MED = (FD + f'InterDisplay-{s}.otf' for s in ('Black', 'ExtraBold', 'Bold', 'SemiBold', 'Medium'))
 F_SERIF = '/home/user/Video-editing/assets/fonts/InstrumentSerif-Italic.ttf'
-GOLD = np.array([242, 196, 109], np.float32)
+THEME = os.environ.get('THEME', 'gold')
+TH = dict(
+  gold=dict(acc=(242, 196, 109), bg1=(12, 13, 16), bg2=(6, 7, 9), bgc=(14, 14, 16), blobw=(242, 170, 90), blobc=(90, 140, 220),
+            lutw=[[8, 34, 130, 212, 236], [10, 34, 125, 204, 226], [14, 34, 116, 190, 210]], spark=(255, 230, 180), leak=(255, 170, 80), satw=1.06),
+  teal=dict(acc=(86, 226, 210), bg1=(9, 14, 24), bg2=(4, 6, 12), bgc=(10, 18, 28), blobw=(60, 200, 200), blobc=(130, 90, 230),
+            lutw=[[6, 30, 122, 206, 232], [14, 38, 128, 210, 236], [20, 44, 132, 214, 242]], spark=(200, 255, 248), leak=(110, 210, 255), satw=0.92))[THEME]
+ACC = TH['acc']
+GOLD = np.array(ACC, np.float32)
 WHITE = np.array([255, 255, 255], np.float32)
 RED = np.array([255, 92, 92], np.float32)
 rng = np.random.default_rng(3)
@@ -99,9 +106,9 @@ def shadow_paste(dst, w, h, x, y, r=30, blur=36, strength=0.55, dy=26):
 # ---------------------------------------------------------------- background
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 BG = np.zeros((H, W, 3), np.float32)
-grad = (yy / H)[..., None]; BG[:] = np.array([12, 13, 16]) * (1 - grad) + np.array([6, 7, 9]) * grad
+grad = (yy / H)[..., None]; BG[:] = np.array(TH['bg1']) * (1 - grad) + np.array(TH['bg2']) * grad
 rad = np.sqrt(((xx - 540) / 700) ** 2 + ((yy - 860) / 900) ** 2)[..., None]
-BG += np.array([14, 14, 16]) * np.clip(1 - rad, 0, 1) ** 2
+BG += np.array(TH['bgc']) * np.clip(1 - rad, 0, 1) ** 2
 VIG = np.clip(1.08 - 0.42 * np.sqrt(((xx - 540) / 620) ** 2 + ((yy - 900) / 1100) ** 2) ** 2.2, 0.55, 1)[..., None].astype(np.float32)
 GRID = np.zeros((H + 60, W + 60), np.float32)
 for gy in range(0, H + 60, 54):
@@ -118,7 +125,7 @@ def draw_bg(t, grade_mix, camx, camy):
     c = BG.copy()
     # moving light blobs (low-res)
     lw, lh = W // 8, H // 8; ly, lx = np.mgrid[0:lh, 0:lw].astype(np.float32)
-    warm = np.array([242, 170, 90], np.float32); cool = np.array([90, 140, 220], np.float32)
+    warm = np.array(TH['blobw'], np.float32); cool = np.array(TH['blobc'], np.float32)
     b1 = (int(lw * (0.25 + 0.12 * math.sin(t * 0.31))), int(lh * (0.22 + 0.06 * math.cos(t * 0.27))))
     b2 = (int(lw * (0.78 + 0.1 * math.cos(t * 0.23))), int(lh * (0.78 + 0.05 * math.sin(t * 0.35))))
     g1 = np.exp(-(((lx - b1[0]) ** 2 + (ly - b1[1]) ** 2) / (2 * (lw * 0.33) ** 2)))[..., None]
@@ -137,7 +144,7 @@ def draw_bg(t, grade_mix, camx, camy):
 # ---------------------------------------------------------------- grade
 def curve(pts_x, pts_y): return np.clip(np.interp(np.arange(256), pts_x, pts_y), 0, 255).astype(np.uint8)
 X = [0, 40, 128, 205, 255]
-LUT_WARM = np.dstack([curve(X, [8, 34, 130, 212, 236]), curve(X, [10, 34, 125, 204, 226]), curve(X, [14, 34, 116, 190, 210])])
+LUT_WARM = np.dstack([curve(X, v) for v in TH['lutw']])
 LUT_COOL = np.dstack([curve(X, [6, 28, 108, 188, 210]), curve(X, [8, 30, 112, 194, 216]), curve(X, [12, 34, 118, 200, 224])])
 _vig = {}
 def card_vig(w, h):
@@ -147,7 +154,7 @@ def card_vig(w, h):
         v = np.clip(1.06 - 0.38 * (((x - k[0] / 2) / (k[0] / 2)) ** 2 + ((y - k[1] * 0.45) / (k[1] / 2)) ** 2), 0.6, 1)
         _vig[k] = v
     return cv2.resize(_vig[k], (w, h))[..., None]
-def grade(img, mix, sat_w=1.06, sat_c=0.42):
+def grade(img, mix, sat_w=TH['satw'], sat_c=0.42):
     a = cv2.LUT(img, LUT_WARM).astype(np.float32)
     if mix > 0.001:
         b = cv2.LUT(img, LUT_COOL).astype(np.float32); a = a * (1 - mix) + b * mix
@@ -356,7 +363,7 @@ def notif(title, sub, icon):
     if k in ICON: return ICON[k]
     w, h = 760, 150; p = glass_panel(w, h, 30, alpha=0.86, border=0.2)
     im = Image.new('RGBA', (w * 2, h * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([40, 44, 40 + 212, 44 + 212], 40, fill=(242, 196, 109, 255))
+    d.rounded_rectangle([40, 44, 40 + 212, 44 + 212], 40, fill=ACC + (255,))
     if icon == 'book':
         d.rounded_rectangle([96, 100, 196, 200], 10, outline=(20, 20, 24, 255), width=10); d.line([146, 100, 146, 200], fill=(20, 20, 24, 255), width=9)
     d.text((292, 52), title, font=font(F_BOLD, 66), fill=(255, 255, 255, 255))
@@ -395,7 +402,7 @@ def ability_graph(dst, t):
         v = math.sin(min(u / 0.45, 1) * math.pi / 2) ** 1.2 if u < 0.45 else 1 - 0.75 * ((u - 0.45) / 0.55) ** 1.6
         pts.append(((gx0 + u * (gx1 - gx0)) * S, (gy1 - 10 - v * 140) * S))
     if len(pts) > 1:
-        d.line(pts, fill=(242, 196, 109, 255), width=5 * S, joint='curve')
+        d.line(pts, fill=ACC + (255,), width=5 * S, joint='curve')
         ex, ey = pts[-1]; d.ellipse([ex - 9 * S, ey - 9 * S, ex + 9 * S, ey + 9 * S], fill=(255, 255, 255, 255))
     d.text((gx0 * S, (gy1 + 12) * S), 'YOUNG', font=font(F_SEMI, 18 * S), fill=(130, 130, 136, 255))
     d.text(((gx1 - 44) * S, (gy1 + 12) * S), 'NOW', font=font(F_SEMI, 18 * S), fill=(130, 130, 136, 255))
@@ -423,7 +430,7 @@ def still_can(dst, t):
     p = eoback((t - t0) / 0.3, 2.0); al = clamp((t - t0) / 0.1) * clamp((c6['o1'] - t) / 0.12)
     w, h = 400, 96; panel = glass_panel(w, h, 48, fill=(24, 26, 22), alpha=0.9, border=0.25)
     S = 3; im = Image.new('RGBA', (w * S, h * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.ellipse([24 * S, 18 * S, 84 * S, 78 * S], fill=(242, 196, 109, 255))
+    d.ellipse([24 * S, 18 * S, 84 * S, 78 * S], fill=ACC + (255,))
     q = clamp((t - t0 - 0.15) / 0.25)
     pa, pb, pc = (38, 49), (50, 61), (72, 36)
     if q > 0:
@@ -447,7 +454,7 @@ def time_ring(dst, t):
     d.ellipse([(cx - R - 22) * S, (cy - R - 22) * S, (cx + R + 22) * S, (cy + R + 22) * S], fill=(16, 18, 22, 215), outline=(255, 255, 255, 40), width=2 * S)
     d.arc([(cx - R) * S, (cy - R) * S, (cx + R) * S, (cy + R) * S], 0, 360, fill=(60, 60, 66, 255), width=10 * S)
     p = eio((t - t0 - 0.15) / 1.6)
-    if p > 0: d.arc([(cx - R) * S, (cy - R) * S, (cx + R) * S, (cy + R) * S], -90, -90 + 360 * p, fill=(242, 196, 109, 255), width=10 * S)
+    if p > 0: d.arc([(cx - R) * S, (cy - R) * S, (cx + R) * S, (cy + R) * S], -90, -90 + 360 * p, fill=ACC + (255,), width=10 * S)
     for i in range(12):
         ang = math.radians(i * 30); r0, r1 = R - 26, R - 18
         d.line([(cx + r0 * math.cos(ang)) * S, (cy + r0 * math.sin(ang)) * S, (cx + r1 * math.cos(ang)) * S, (cy + r1 * math.sin(ang)) * S], fill=(120, 120, 126, 255), width=2 * S)
@@ -464,7 +471,7 @@ def spark_spr():
     if SPARK is None:
         n = 64; y, x = np.mgrid[-n:n, -n:n].astype(np.float32) / n
         a = np.exp(-(np.abs(x) * 9 + np.abs(y) * 120)) + np.exp(-(np.abs(y) * 9 + np.abs(x) * 120)) + np.exp(-(x * x + y * y) * 40) * 0.9
-        SPARK = np.zeros((2 * n, 2 * n, 4), np.float32); SPARK[..., :3] = [255, 230, 180]; SPARK[..., 3] = np.clip(a, 0, 1)
+        SPARK = np.zeros((2 * n, 2 * n, 4), np.float32); SPARK[..., :3] = TH['spark']; SPARK[..., 3] = np.clip(a, 0, 1)
     return SPARK
 SPK = [(rng.uniform(140, 940), rng.uniform(380, 1660), rng.uniform(0, 0.8), rng.uniform(0.25, 0.7), rng.uniform(-90, -40)) for _ in range(26)]
 def sparkles(dst, t, t0, t1, n=26, area=None):
@@ -545,7 +552,7 @@ def light_leak(dst, t):
     p = (t - t0) / 1.8; a = math.sin(p * math.pi) * 0.5
     cx = lerp(150, 950, eio(p)); cy = lerp(420, 900, p)
     lw, lh = W // 8, H // 8; ly, lx = np.mgrid[0:lh, 0:lw].astype(np.float32)
-    g = np.exp(-(((lx - cx / 8) ** 2) / (2 * 40 ** 2) + ((ly - cy / 8) ** 2) / (2 * 60 ** 2)))[..., None] * np.array([255, 170, 80])
+    g = np.exp(-(((lx - cx / 8) ** 2) / (2 * 40 ** 2) + ((ly - cy / 8) ** 2) / (2 * 60 ** 2)))[..., None] * np.array(TH['leak'])
     dst += cv2.resize(g.astype(np.float32), (W, H)) * a
 
 def bars(dst, t):
@@ -557,7 +564,7 @@ def bars(dst, t):
     for i, v in enumerate(vals):
         p = eoback((t - t0 - i * 0.08) / 0.35, 1.2); bh = max(0, v * 160 * p)
         x0 = 36 + i * 64; y1 = h - 30
-        cv2.rectangle(panel, (x0, int(y1 - bh)), (x0 + 40, y1), (242 * 0.55 + 100 * (i / 4), 196 * 0.6 + 60 * (i / 4), 109 * 0.7, 1.0), -1, cv2.LINE_AA)
+        cv2.rectangle(panel, (x0, int(y1 - bh)), (x0 + 40, y1), (ACC[0] * (0.55 + 0.45 * i / 4), ACC[1] * (0.6 + 0.4 * i / 4), ACC[2] * (0.7 + 0.3 * i / 4), 1.0), -1, cv2.LINE_AA)
     q = clamp((t - t0 - 0.35) / 0.4)
     if q > 0:
         pts = [(56 + i * 64, int(h - 30 - v * 160 - 16)) for i, v in enumerate(vals)]
@@ -604,7 +611,7 @@ def title_text(dst, t):
         pw = spr.shape[1] + 14; pnl = glass_panel(pw, 54, 27, alpha=0.75)
         y = 600 + (1 - p) * 20
         pastec(dst, pnl, x, y, clamp(p) * out, 0.8 + 0.2 * p); pastec(dst, spr, x, y + 3, clamp(p) * out, 0.8 + 0.2 * p)
-        cv2.line(dst, (x, int(y + 28)), (x, int(y + 28 + 70 * clamp(p))), (242 * clamp(p) * out, 196 * clamp(p) * out, 109 * clamp(p) * out), 2, cv2.LINE_AA)
+        cv2.line(dst, (x, int(y + 28)), (x, int(y + 28 + 70 * clamp(p))), tuple(float(v) * clamp(p) * out for v in ACC), 2, cv2.LINE_AA)
     if tt > 0.4:
         p = eo3((tt - 0.4) / 0.4); s3, _ = text_spr('a boy and a man talk about life', F_SERIF, 62, (225, 225, 225))
         pastec(dst, s3, 540, 1240 + (1 - p) * 16, p * out)
@@ -633,7 +640,7 @@ def end_card(dst, t):
     pastec(dst, s, 540, 840 + (1 - p) * 30, p * fo)
     q = eo3((tt - 0.55) / 0.45); s2, _ = text_spr('keep life going.', F_SERIF, 120, tuple(int(v) for v in GOLD)); g, _ = glow_of(s2, 22, GOLD, 0.7)
     pastec(dst, g, 540, 990 + (1 - q) * 24, q * 0.5 * fo, add=True); pastec(dst, s2, 540, 990 + (1 - q) * 24, q * fo)
-    r = eo3((tt - 0.4) / 0.6); cv2.line(dst, (int(540 - 160 * r), 905), (int(540 + 160 * r), 905), (242 * 0.6 * fo, 196 * 0.6 * fo, 109 * 0.6 * fo), 2, cv2.LINE_AA)
+    r = eo3((tt - 0.4) / 0.6); cv2.line(dst, (int(540 - 160 * r), 905), (int(540 + 160 * r), 905), tuple(float(v) * 0.6 * fo for v in ACC), 2, cv2.LINE_AA)
 
 # --------------------------------------------------------------- per-frame
 def grade_mix_at(t):
