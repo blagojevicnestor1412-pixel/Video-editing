@@ -1,0 +1,162 @@
+[
+ {
+  "text": " Mas samo gledam, a već biraš sledeći motor, kupuješ, prodaješ, izdiktiraj opis, a AI ti pomogne da napraviš oglas, motori, kvadovi, oprema, servisi, ceomotosvet, jedna aplikacija.",
+  "words": [
+   {
+    "w": " Mas",
+    "s": 0.0,
+    "e": 0.22
+   },
+   {
+    "w": " samo",
+    "s": 0.22,
+    "e": 0.52
+   },
+   {
+    "w": " gledam,",
+    "s": 0.52,
+    "e": 1.04
+   },
+   {
+    "w": " a",
+    "s": 1.5,
+    "e": 1.76
+   },
+   {
+    "w": " već",
+    "s": 1.76,
+    "e": 2.0
+   },
+   {
+    "w": " biraš",
+    "s": 2.0,
+    "e": 2.5
+   },
+   {
+    "w": " sledeći",
+    "s": 2.5,
+    "e": 3.16
+   },
+   {
+    "w": " motor,",
+    "s": 3.16,
+    "e": 3.4
+   },
+   {
+    "w": " kupuješ,",
+    "s": 4.1,
+    "e": 4.86
+   },
+   {
+    "w": " prodaješ,",
+    "s": 5.58,
+    "e": 6.84
+   },
+   {
+    "w": " izdiktiraj",
+    "s": 7.06,
+    "e": 7.66
+   },
+   {
+    "w": " opis,",
+    "s": 7.66,
+    "e": 8.0
+   },
+   {
+    "w": " a",
+    "s": 8.64,
+    "e": 8.72
+   },
+   {
+    "w": " AI",
+    "s": 8.72,
+    "e": 9.14
+   },
+   {
+    "w": " ti",
+    "s": 9.14,
+    "e": 9.38
+   },
+   {
+    "w": " pomogne",
+    "s": 9.38,
+    "e": 9.88
+   },
+   {
+    "w": " da",
+    "s": 9.88,
+    "e": 9.98
+   },
+   {
+    "w": " napraviš",
+    "s": 9.98,
+    "e": 10.48
+   },
+   {
+    "w": " oglas,",
+    "s": 10.48,
+    "e": 10.86
+   },
+   {
+    "w": " motori,",
+    "s": 11.46,
+    "e": 12.16
+   },
+   {
+    "w": " kvadovi,",
+    "s": 12.72,
+    "e": 13.24
+   },
+   {
+    "w": " oprema,",
+    "s": 13.82,
+    "e": 14.32
+   },
+   {
+    "w": " servisi,",
+    "s": 14.98,
+    "e": 15.64
+   },
+   {
+    "w": " ceomotosvet,",
+    "s": 16.42,
+    "e": 17.46
+   },
+   {
+    "w": " jedna",
+    "s": 18.4,
+    "e": 18.78
+   },
+   {
+    "w": " aplikacija.",
+    "s": 18.78,
+    "e": 19.54
+   }
+  ]
+ },
+ {
+  "text": " Kupi motor, preuzmi odmah.",
+  "words": [
+   {
+    "w": " Kupi",
+    "s": 20.26,
+    "e": 20.68
+   },
+   {
+    "w": " motor,",
+    "s": 20.68,
+    "e": 21.04
+   },
+   {
+    "w": " preuzmi",
+    "s": 21.84,
+    "e": 22.2
+   },
+   {
+    "w": " odmah.",
+    "s": 22.2,
+    "e": 22.58
+   }
+  ]
+ }
+]

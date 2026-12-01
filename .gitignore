@@ -11,3 +11,10 @@ kupimotor/project/render/
 *.onnx
 kupimotor/v2/render/
 kupimotor/v2/stills/
+kupimotor/blender/frames/
+kupimotor/blender/data/dyn/
+kupimotor/blender/*.log
+kupimotor/blender/bench.py
+kupimotor/v3/render/
+kupimotor/v3/stills3/
+kupimotor/tts/previews/
