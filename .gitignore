@@ -1,0 +1,7 @@
+*.mp4
+*.wav
+*.log
+edit/prev*/
+edit/preview/
+edit/review/
+__pycache__/
