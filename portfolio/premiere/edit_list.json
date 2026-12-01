@@ -1,0 +1,162 @@
+[
+ {
+  "track": "V1",
+  "start": 0,
+  "end": 412,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V1_3D_S1-S3.mp4",
+  "desc": "3D: VIDEO EDITING -> BJJ -> montazni prostor",
+  "alpha": false
+ },
+ {
+  "track": "V1",
+  "start": 528,
+  "end": 840,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V1_3D_S4-S5.mp4",
+  "desc": "3D: klipovi -> prica -> linija svetla",
+  "alpha": false
+ },
+ {
+  "track": "V2",
+  "start": 405,
+  "end": 452,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V2_D1_KOLOR_KOREKCIJA.mp4",
+  "desc": "Kolor korekcija PRE/POSLE (placeholder: clip_05)",
+  "alpha": false
+ },
+ {
+  "track": "V2",
+  "start": 452,
+  "end": 494,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V2_D2_PRACENJE_POKRETA.mp4",
+  "desc": "Pracenje pokreta (placeholder: clip_02)",
+  "alpha": false
+ },
+ {
+  "track": "V2",
+  "start": 494,
+  "end": 534,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V2_D3_PROMENA_BRZINE.mp4",
+  "desc": "Promena brzine / speed ramp (placeholder: clip_03)",
+  "alpha": false
+ },
+ {
+  "track": "V2",
+  "start": 534,
+  "end": 556,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V2_D4_MASKIRANJE.mov",
+  "desc": "Maska koja otkriva 3D scenu (placeholder: clip_04)",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 173,
+  "end": 212,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T01_16_GODINA.mov",
+  "desc": "16 GODINA",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 212,
+  "end": 243,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T02_DISCIPLINA.mov",
+  "desc": "DISCIPLINA",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 243,
+  "end": 292,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T03_KREATIVNOST.mov",
+  "desc": "KREATIVNOST",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 344,
+  "end": 365,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T04_REELSOVI.mov",
+  "desc": "REELSOVI",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 365,
+  "end": 402,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T05_CINEMATIC_VLOGOVI.mov",
+  "desc": "CINEMATIC VLOGOVI",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 407,
+  "end": 452,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T06_KOLOR_KOREKCIJA.mov",
+  "desc": "01 KOLOR KOREKCIJA",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 452,
+  "end": 494,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T07_PRACENJE_POKRETA.mov",
+  "desc": "02 PRAĆENJE POKRETA",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 494,
+  "end": 534,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T08_PROMENA_BRZINE.mov",
+  "desc": "03 PROMENA BRZINE",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 534,
+  "end": 560,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T09_MASKIRANJE.mov",
+  "desc": "04 MASKIRANJE",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 560,
+  "end": 600,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T10_3D_TRANZICIJE.mov",
+  "desc": "05 3D TRANZICIJE",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 663,
+  "end": 738,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T11_UMETNOST_PRICANJA_PRICE.mov",
+  "desc": "UMETNOST PRIČANJA PRIČE",
+  "alpha": true
+ },
+ {
+  "track": "V3",
+  "start": 773,
+  "end": 840,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V3_T12_IME.mov",
+  "desc": "IME: NESTOR BLAGOJEVIĆ",
+  "alpha": true
+ },
+ {
+  "track": "V4",
+  "start": 785,
+  "end": 840,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V4_T13_TITULA.mov",
+  "desc": "TITULA: VIDEO EDITOR & CONTENT CREATOR",
+  "alpha": true
+ },
+ {
+  "track": "V5",
+  "start": 799,
+  "end": 840,
+  "file": "/home/user/Video-editing/portfolio/premiere/media/V5_T14_KONTAKT.mov",
+  "desc": "KONTAKT (placeholder): @tvoj.instagram | tvoj@email.com",
+  "alpha": true
+ }
+]
