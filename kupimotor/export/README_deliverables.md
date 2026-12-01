@@ -49,3 +49,31 @@ VO je generisan sa Higgsfield naloga na **besplatnom planu**. Komercijalna prava
 - Tekst titlova prati odobreni scenario („A kad odlučiš…“); glas izgovara „A kada odlučiš…“.
 - Ništa u spotu nije izmišljeno: svi UI elementi, oglasi, cene i kilometraže su iz zvaničnih materijala. Animirane oznake („22.800 EUR“, „6.700 km“, „POSLATO“) su reklamna grafika, ne UI aplikacije.
 - Izgovor glasa proveren je automatski (Whisper transkripcija, 12% WER, uglavnom razdvajanje reči); obavezno ga preslušajte pre slanja.
+
+---
+
+# v2 — BRZA VERZIJA (22,0 s, 60 fps, 140 BPM)
+
+| Fajl | Opis |
+|---|---|
+| `KupiMotor_v2_FAST_9x16_60fps.mp4` | Finalni brzi spot, 1080×1920, 60 fps, −14 LUFS / −1 dBTP |
+| `KupiMotor_v2_premiere_timeline.xml` | Premiere sekvenca: V1 slika, A1 VO, A2 muzika, A3 SFX, marker na **svaku izgovorenu reč** |
+| `../v2/stems/voiceover.wav · music.wav · sfx.wav · mix.wav` | Odvojeni stemovi |
+| `../v2/scenes_v2.py · audio_v2.py · vo_build.py · vo_cues.json` | Izvorni projekat v2 (koristi isti engine i asete iz `../project`, `../assets`) |
+
+Ponovni render: `cd v2 && python3 vo_build.py && python3 audio_v2.py && python3 scenes_v2.py 0 1320 out.mp4`
+
+**VO v2** (ElevenLabs engine preko Higgsfield-a, glas „Marcus“, job 8a0fa70f-b4eb-410e-b130-de60be565041), postavljen na beat grid od 140 BPM:
+„Ma, samo gledam. A već biraš sledeći motor. Kupuješ? Prodaješ? Izdiktiraj opis, a AI ti pomogne da napraviš oglas. Motori. Kvadovi. Oprema. Servisi. Ceo moto svet. Jedna aplikacija. KupiMotor. Preuzmi odmah.“
+Reči „Motori / Kvadovi / Oprema / Servisi“ i „KupiMotor“ pomerene su ≤0,07 s da padnu tačno na udarac.
+
+| Vreme | Šta se dešava |
+|---|---|
+| 0,25–1,5 | „MA, / SAMO / GLEDAM.“: 3D slam na svaku reč, udar + svetlo + shake; telefon uleće uz whip |
+| 1,6–5,6 | Pravi oglasi izleću iz ekrana u spiralu (speed ramp); na „motor.“ Ducati 22.800 EUR / 6.700 km; „KUPUJEŠ?“ flip na BMW R 1250 GS; „PRODAJEŠ?“ telefon se okreće na formu |
+| 5,8–9,6 | „IZDIKTIRAJ / OPIS“: pravi ekran diktiranja, talas od pravog glasa, reči uleću; ogroman 3D „AI“; Kapović→Akrapovič, dijete→dete; pravi AI predlog |
+| 9,9–13,1 | Whip-pan na svaki udarac: MOTORI · KVADOVI · OPREMA · SERVISI + prave kartice i pločice iz aplikacije |
+| 13,4–16,1 | „CEO MOTO SVET.“ orbita svih elemenata → „JEDNA APLIKACIJA.“ implozija u jedan telefon + blic |
+| 16,3–22,0 | Logo (originalni) se sklapa, „PREUZMI KUPIMOTOR“, App Store / Google Play; ekrani aplikacije se smenjuju na svaki takt |
+
+Ista napomena o licenci glasa važi i za v2 (Higgsfield besplatan plan, proveriti pre plaćene kampanje).

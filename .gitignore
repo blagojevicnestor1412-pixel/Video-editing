@@ -9,3 +9,5 @@ kupimotor/assets/raw/
 kupimotor/project/stills/
 kupimotor/project/render/
 *.onnx
+kupimotor/v2/render/
+kupimotor/v2/stills/

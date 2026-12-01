@@ -1,7 +1,7 @@
 import numpy as np, subprocess, sys, json
 from faster_whisper import WhisperModel
 m=WhisperModel("small",device="cpu",compute_type="int8")
-REF="Ma, samo gledam. Tako uvek počinje. Pet minuta kasnije već znaš cenu sledećeg motora, koliko ima kilometara i kome ćeš prvo da pošalješ oglas. A kad odlučiš da prodaš svoj? Samo izdiktiraš opis, a AI ti pomogne da sastaviš oglas. Motori, kvadovi, oprema i servisi. Sve na jednom mestu. KupiMotor. Preuzmi aplikaciju. Znamo da ćeš samo da gledaš."
+REF="Ma, samo gledam. A već biraš sledeći motor. Kupuješ? Prodaješ? Izdiktiraj opis, a AI ti pomogne da napraviš oglas. Motori. Kvadovi. Oprema. Servisi. Ceo moto svet. Jedna aplikacija. KupiMotor. Preuzmi odmah."
 import re
 norm=lambda s: re.sub(r'[^a-zčćšđž ]','',s.lower()).split()
 def wer(r,h):

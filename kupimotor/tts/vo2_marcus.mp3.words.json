@@ -1,0 +1,187 @@
+[
+ {
+  "text": " Ma samo gledam, a već biraš sledeći motor.",
+  "words": [
+   {
+    "w": " Ma",
+    "s": 0.0,
+    "e": 0.18
+   },
+   {
+    "w": " samo",
+    "s": 0.18,
+    "e": 0.52
+   },
+   {
+    "w": " gledam,",
+    "s": 0.52,
+    "e": 1.14
+   },
+   {
+    "w": " a",
+    "s": 1.32,
+    "e": 1.58
+   },
+   {
+    "w": " već",
+    "s": 1.58,
+    "e": 1.96
+   },
+   {
+    "w": " biraš",
+    "s": 1.96,
+    "e": 2.54
+   },
+   {
+    "w": " sledeći",
+    "s": 2.54,
+    "e": 3.1
+   },
+   {
+    "w": " motor.",
+    "s": 3.1,
+    "e": 3.4
+   }
+  ]
+ },
+ {
+  "text": " Kupuješ, prodaješ, izdiktiraj opis,",
+  "words": [
+   {
+    "w": " Kupuješ,",
+    "s": 3.82,
+    "e": 4.44
+   },
+   {
+    "w": " prodaješ,",
+    "s": 4.62,
+    "e": 5.34
+   },
+   {
+    "w": " izdiktiraj",
+    "s": 5.54,
+    "e": 6.2
+   },
+   {
+    "w": " opis,",
+    "s": 6.2,
+    "e": 6.62
+   }
+  ]
+ },
+ {
+  "text": " a eaj ti pomogne da napraviš oglas.",
+  "words": [
+   {
+    "w": " a",
+    "s": 7.02,
+    "e": 7.14
+   },
+   {
+    "w": " eaj",
+    "s": 7.14,
+    "e": 7.54
+   },
+   {
+    "w": " ti",
+    "s": 7.54,
+    "e": 7.7
+   },
+   {
+    "w": " pomogne",
+    "s": 7.7,
+    "e": 8.26
+   },
+   {
+    "w": " da",
+    "s": 8.26,
+    "e": 8.38
+   },
+   {
+    "w": " napraviš",
+    "s": 8.38,
+    "e": 9.0
+   },
+   {
+    "w": " oglas.",
+    "s": 9.0,
+    "e": 9.38
+   }
+  ]
+ },
+ {
+  "text": " Motori, kvadovi, oprema, servisi,",
+  "words": [
+   {
+    "w": " Motori,",
+    "s": 9.62,
+    "e": 10.32
+   },
+   {
+    "w": " kvadovi,",
+    "s": 10.56,
+    "e": 11.1
+   },
+   {
+    "w": " oprema,",
+    "s": 11.38,
+    "e": 11.9
+   },
+   {
+    "w": " servisi,",
+    "s": 12.2,
+    "e": 12.84
+   }
+  ]
+ },
+ {
+  "text": " ceo motosvet, jedna aplikacija.",
+  "words": [
+   {
+    "w": " ceo",
+    "s": 13.16,
+    "e": 13.44
+   },
+   {
+    "w": " motosvet,",
+    "s": 13.44,
+    "e": 14.1
+   },
+   {
+    "w": " jedna",
+    "s": 14.54,
+    "e": 14.9
+   },
+   {
+    "w": " aplikacija.",
+    "s": 14.9,
+    "e": 15.76
+   }
+  ]
+ },
+ {
+  "text": " Kupi motor, preuzmi odmah.",
+  "words": [
+   {
+    "w": " Kupi",
+    "s": 16.06,
+    "e": 16.36
+   },
+   {
+    "w": " motor,",
+    "s": 16.36,
+    "e": 16.72
+   },
+   {
+    "w": " preuzmi",
+    "s": 17.02,
+    "e": 17.52
+   },
+   {
+    "w": " odmah.",
+    "s": 17.52,
+    "e": 18.02
+   }
+  ]
+ }
+]
