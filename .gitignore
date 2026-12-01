@@ -5,3 +5,7 @@ edit/prev*/
 edit/preview/
 edit/review/
 __pycache__/
+kupimotor/assets/raw/
+kupimotor/project/stills/
+kupimotor/project/render/
+*.onnx
