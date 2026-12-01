@@ -77,3 +77,32 @@ Reči „Motori / Kvadovi / Oprema / Servisi“ i „KupiMotor“ pomerene su �
 | 16,3–22,0 | Logo (originalni) se sklapa, „PREUZMI KUPIMOTOR“, App Store / Google Play; ekrani aplikacije se smenjuju na svaki takt |
 
 Ista napomena o licenci glasa važi i za v2 (Higgsfield besplatan plan, proveriti pre plaćene kampanje).
+
+---
+
+# v4 — „VOŽNJA KROZ APLIKACIJU“ (23,46 s, 60 fps, 3D Blender)
+
+Potpuno nov koncept animacije, iste grafike kao v3 i isti zvuk (VO, muzika, SFX iz `../v3/stems/`). Kamera vozi niz noćni put kroz jedan neprekinuti 3D svet.
+
+| Fajl | Opis |
+|---|---|
+| `KupiMotor_v4_VOZNJA_9x16_60fps.mp4` | Master, H.264 CRF 15, AAC 320 kbps (nije u gitu, ~360 MB) |
+| `KupiMotor_v4_VOZNJA_9x16_60fps_web.mp4` | Lakša kopija za slanje/pregled, CRF 21 (~18 MB) |
+| `scene_stills_v4/` | 13 ključnih kadrova |
+| `../v4/ride.py` | Ceo 3D projekat (scena, kamera, animacija, materijali) |
+| `../v4/finish.sh` | Spajanje frejmova sa zvukom (vinjeta, grain, fade-in) |
+| `../v4/tex/`, `../v4/env.json` | Teksture (UI, oglasi, logo, bedževi) i envelopa glasa za talas |
+
+Ponovni render (Blender 4.2, EEVEE): `cd v4 && xvfb-run -a blender -b -P ride.py -- 0 1408 8 && ./finish.sh`
+
+| Vreme | Šta se dešava |
+|---|---|
+| 0–2 | „MA, / SAMO / GLEDAM.“ ispisano na asfaltu, kamera se spušta na put |
+| 2–4 | Billboard aleja pravih oglasa; Ducati se okreće na „motor“ i pada |
+| 4–6 | Promena traka: BMW + „KUPUJEŠ?“, telefon sa formom + „PRODAJEŠ?“ |
+| 6–10 | Put postaje talas glasa; „IZDIKTIRAJ OPIS“, ogromno 3D „AI“, telefon sa AI predlogom |
+| 10–14 | Četiri kapije-telefona: MOTORI · KVADOVI · OPREMA · SERVISI |
+| 14–17,8 | Kamera se diže iznad mozaika ekrana: „CEO MOTO SVET.“ → „JEDNA APLIKACIJA.“ |
+| 17,8–23,5 | Blic, originalni logo, „PREUZMI KUPIMOTOR“, App Store / Google Play, ekrani se smenjuju na takt |
+
+**VO v4/v3:** ElevenLabs engine preko Higgsfield-a, glas „Gideon“, job 489e2c9c-c0a7-48f4-bf15-7c2676288180. Važi ista napomena o licenci glasa (proveriti plan pre plaćene kampanje).
