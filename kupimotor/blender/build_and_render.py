@@ -184,6 +184,15 @@ for oid, o in first.items():
     if o['kind'] == 'phone': POOL[oid] = make_phone(oid)
     elif o['kind'] == 'quad': POOL[oid] = make_quad(oid, o['tex'])
     elif o['kind'] == 'hero': POOL[oid] = make_hero(oid, o['txt'], o['size'], o['depth'])
+# bake static geometry (bevelled phone bodies, extruded text) into plain meshes -> no re-evaluation per motion-blur step
+for oid, ent in POOL.items():
+    for part in ent['parts']:
+        if part.type == 'FONT' or part.modifiers:
+            bpy.ops.object.select_all(action='DESELECT'); part.select_set(True); bpy.context.view_layer.objects.active = part
+            keep = dict(part.items()); bpy.ops.object.convert(target='MESH')
+            for k, v in keep.items(): part[k] = v
+    if ent['kind'] == 'phone' and ent['ob'].type == 'MESH' and ent['ob'].modifiers:
+        pass
 IMG_CACHE = {}
 def image(path):
     if path not in IMG_CACHE:
@@ -250,5 +259,9 @@ if __name__ == '__main__':
     if len(argv) >= 4 and argv[3] == 'still':
         for fno in range(START + 1, END + 1):
             sc.frame_set(fno); sc.render.filepath = OUTDIR + f'still_{fno:04d}'; bpy.ops.render.render(write_still=True)
-    else:
-        bpy.ops.render.render(animation=True)
+    else:   # frame-by-frame (the handler-driven scene is evaluated reliably), resumable
+        sc.render.use_lock_interface = True
+        for fno in range(START + 1, END + 1):
+            out = OUTDIR + f'{fno:04d}.png'
+            if os.path.exists(out) and os.path.getsize(out) > 1000: continue
+            sc.frame_set(fno); sc.render.filepath = OUTDIR + f'{fno:04d}'; bpy.ops.render.render(write_still=True)

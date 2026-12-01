@@ -18,3 +18,4 @@ kupimotor/blender/bench.py
 kupimotor/v3/render/
 kupimotor/v3/stills3/
 kupimotor/tts/previews/
+kupimotor/blender/dbg.py
