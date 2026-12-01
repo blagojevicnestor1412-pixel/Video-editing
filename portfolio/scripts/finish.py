@@ -14,9 +14,14 @@ def run(cmd):
     print(" ".join(cmd[:8]), "...", flush=True); subprocess.run(cmd, check=True)
 
 typo = json.load(open(B("layers_typo.json"))); demos = json.load(open(B("layers_demos.json")))
-V1 = [dict(track="V1", start=RENDER_RANGES[0][0], end=RENDER_RANGES[0][1], name="V1_3D_S1-S3", src=RENDER_RANGES[0][0],
+def _avail(a, b):   # skrati opseg na frejmove koji su stvarno renderovani (render prekinut)
+    e = a
+    while e < b and os.path.exists(os.path.join(FR, "f_%04d.png" % e)): e += 1
+    return e
+RR = [(a, _avail(a, b)) for a, b in RENDER_RANGES]
+V1 = [dict(track="V1", start=RR[0][0], end=RR[0][1], name="V1_3D_S1-S3", src=RENDER_RANGES[0][0],
            desc="3D: VIDEO EDITING -> BJJ -> montazni prostor"),
-      dict(track="V1", start=RENDER_RANGES[1][0], end=RENDER_RANGES[1][1], name="V1_3D_S4-S5", src=RENDER_RANGES[1][0],
+      dict(track="V1", start=RR[1][0], end=RR[1][1], name="V1_3D_S4-S5", src=RR[1][0],
            desc="3D: klipovi -> prica -> linija svetla")]
 UPS = "scale=%d:%d:flags=lanczos,unsharp=5:5:0.45:5:5:0.0" % (W, H)
 
