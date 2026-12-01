@@ -42,7 +42,7 @@ def shake(t, events, amp=9.0):
         if 0 <= d < 0.25:
             a = amp * math.exp(-d * 18); sx += a * math.sin(d * 90); sy += a * math.cos(d * 77)
     return sx, sy
-SLAMS = [C['ma'], C['samo'], C['gledam'], C['motor'], C['kupujes'], C['prodajes'], C['ai'], C['motori'], C['kvadovi'], C['oprema'], C['servisi'], C['jedna'] + 0.55, C['kupi']]
+SLAMS = [C['ma'], C['samo'], C['gledam'], C['ai'], C['jedna'] + 0.55, C['kupi']]
 
 # ------------------------------------------------------------------ camera
 def cam_state(t):
@@ -52,18 +52,18 @@ def cam_state(t):
         z = mix(-1650, -1450, eio(lin(t, 0, SB))); roll = mix(-2.5, 0, eoexp(lin(t, 0, 0.8)))
     elif t < SC:
         k = (t - SB) / (SC - SB)
-        yaw += mix(-9, 9, eio(k)); x = mix(-160, 160, eio(k)); z = mix(-1450, -1350, eio(lin(t, C['vec'], C['motor'])))
+        yaw += mix(0, 9, eio(k)); x = mix(0, 160, eio(k)); z = mix(-1450, -1350, eio(lin(t, C['vec'], C['motor'])))
         z = mix(z, -1350, eioexp(lin(t, C['motor'] - 0.15, C['motor'] + 0.2)))
     elif t < SD:
         z = mix(-1350, -1320, eio(lin(t, SC, C['ai']))); z = mix(z, -1420, eio(lin(t, C['ai'], SD)))
-        yaw += mix(9, -4, eio(lin(t, SC, SD)))
+        yaw += mix(9, -4, eio(lin(t, SC, SD))); x = mix(160, 0, eio(lin(t, SC, SC + 0.7)))
     elif t < SE:
         cues = [C['motori'], C['kvadovi'], C['oprema'], C['servisi']]
-        xx = mix(0, LX[0], eioexp(lin(t, SD, SD + 0.22)))
-        for i in range(1, 4): xx = mix(xx, LX[i], eioexp(lin(t, cues[i] - 0.2, cues[i] + 0.06)))
-        x = xx; z = mix(-1420, -1380, eio(lin(t, SD, SD + 0.3))); yaw += -(xx - mix(LX[0], LX[3], lin(t, SD, SE))) * 0.004
+        xx = mix(0, LX[0], eio(lin(t, SD, SD + 0.45)))
+        for i in range(1, 4): xx = mix(xx, LX[i], eio(lin(t, cues[i] - 0.28, cues[i] + 0.1)))
+        x = xx; z = mix(-1420, -1380, eio(lin(t, SD, SD + 0.45))); yaw += mix(-4, 0, eio(lin(t, SD, SD + 0.45))) - (xx - mix(LX[0], LX[3], lin(t, SD, SE))) * 0.004 * eio(lin(t, SD, SD + 0.45))
     elif t < SF:
-        k = eioexp(lin(t, SE, C['motosvet'] + 0.3)); z = mix(-1380, -2500, k); x = mix(LX[3], 0, eioexp(lin(t, SE, SE + 0.35))); yaw += mix(0, 14, eio(lin(t, SE, C['jedna'])))
+        k = eioexp(lin(t, SE, C['motosvet'] + 0.3)); z = mix(-1380, -2500, k); x = mix(LX[3], 0, EX(t)); yaw += mix(0, 14, eio(lin(t, SE, C['jedna'])))
         imp = eioexp(lin(t, C['jedna'] - 0.1, C['aplikacija'] + 0.3)); z = mix(z, -1350, imp); yaw = mix(yaw, 0, imp)
     else:
         k = eio(lin(t, SF, SF + 0.8)); z = mix(-1350, -1500, k) + 140 * eio(lin(t, SF + 0.8, DUR)); y = mix(0, -40, k); pitch += mix(0, 1.5, k)
@@ -95,24 +95,30 @@ def card_pose(i, t):
     pos = pos + np.array([math.copysign(1300, pos[0] if pos[0] else 1), 200, -300]) * out
     return pos, rotd, scale, al * (1 - dim) * (1 - out), ['ducati', 'bmw', 'yamaha', 'triumph', 'sym'][i]
 
+def EX(t): return eio(lin(t, SE, SE + 0.5))
+def pose_C(t):
+    bob = math.sin(t * 2.1) * 10
+    lean = eio(lin(t, SC, SC + 0.4)) * (1 - eio(lin(t, C['ai'], C['ai'] + 0.4)))
+    return (0, 40 + bob - 70 * lean, 0), (4, -8 + 7 * math.sin(t * 1.4), 0)
 def phone_pose(t):
     bob = math.sin(t * 2.1) * 10
     if t < SB + 0.1:
         p = eoexp(lin(t, 0.95, 1.5))
         return dict(center=(mix(1100, 0, p), mix(420, 70, p) + bob * p, mix(500, 0, p)), rot=(mix(18, 5, p), mix(80, -12, p), mix(-25, 0, p)), screen='feed', alpha=float(t > 0.93))
-    if t < SC:
+    if t < SC + 0.25:
         back = eio(lin(t, C['vec'], C['vec'] + 0.4)); z = mix(0, 380, back)
         z = mix(z, 700, eio(lin(t, C['motor'] - 0.2, C['motor'] + 0.1)))
-        swing = eoexp(lin(t, C['prodajes'] + 0.05, SC + 0.15))
-        c = (0, 70 + bob + mix(0, 0, swing), mix(z, 0, swing)); r = (mix(5, 4, swing), mix(-12 + 10 * math.sin(t), -8, swing) + 360 * swing, 0)
+        swing = eio(lin(t, C['prodajes'] + 0.05, SC + 0.25))
+        cC, rC = pose_C(t); wob = 10 * math.sin(t) * eio(lin(t, SB, SB + 0.9))
+        c = (0, mix(70 + bob, cC[1], swing), mix(z, 0, swing)); r = (mix(5, rC[0], swing), mix(-12 + wob, rC[1], swing) + 360 * swing, 0)
         return dict(center=c, rot=r, screen='feed' if swing < .5 else 'form', alpha=1.0 - 0.45 * eio(lin(t, C['motor'] - 0.2, C['motor'] + 0.1)) * (1 - swing))
     if t < SD:
         scr = 'form'
         if t >= C['izdiktiraj'] - 0.15: scr = 'listen'
         if t >= C['opis'] + 0.4: scr = 'typed'
         if t >= C['napravis'] - 0.1: scr = 'aires'
-        lean = eio(lin(t, SC, SC + 0.4)) * (1 - eio(lin(t, C['ai'], C['ai'] + 0.4)))
-        return dict(center=(0, 40 + bob - 70 * lean, 0), rot=(4, -8 + 7 * math.sin(t * 1.4), 0), screen=scr, alpha=1.0)
+        cC, rC = pose_C(t)
+        return dict(center=cC, rot=rC, screen=scr, alpha=1.0)
     return None
 
 LINE = [('MOTORI', 'fav', 'motori'), ('KVADOVI', 'kvad', 'kvadovi'), ('OPREMA', 'oprema', 'oprema'), ('SERVISI', 'usluge', 'servisi')]
@@ -284,14 +290,28 @@ def render_t(t):
         for i, (label, scr, key) in enumerate(LINE):
             nxt = cues[i + 1] if i < 3 else SE
             act = eo3(lin(t, cues[i] - 0.1, cues[i] + 0.1)) * (1 - eo3(lin(t, nxt - 0.15, nxt + 0.05))) if i < 3 else eo3(lin(t, cues[i] - 0.1, cues[i] + 0.1)) * (1 - conv)
-            x = LX[i]; z = mix(900, 0, enter) if i == 0 else 0
+            if t < SD: continue
+            if i == 0: act = max(act, 1 - eo3(lin(t, cues[1] - 0.15, cues[1] + 0.05)))
+            hand = eio(lin(t, SD, SD + 0.45))                       # hand-off from the AI phone
+            x = mix(0, LX[0], hand) if i == 0 else LX[i]; z = 0
             yv = math.sin(t * 2 + i) * 12 - 40 * act
-            if t >= SE - 0.05:      # orbit "world" (E) handled below
-                continue
+            if t >= SE - 0.05 and i == 3: continue                # becomes the E centre phone
+            if t >= SE - 0.05 and i < 3: act = 0.0
             dx = x - cam.pos[0]; ry = -math.degrees(math.atan2(dx, z - cam.pos[2])) * 0.6 + 6 * math.sin(t * 1.5 + i)
-            front = phone_front(SCR[scr], glare=500 + 500 * math.sin(t + i))
-            objs.append((float(cam.to_cam((x, 40 + yv, z))[2]), lambda dd, c, front=front, x=x, yv=yv, z=z, ry=ry, act=act:
-                         draw_phone(dd, c, front, (x, 40 + yv, z), (4, ry, 0), 0.78 * (1 + 0.07 * act), 0.55 + 0.45 * act, focus=1380, dof=0.4)))
+            sc_ = 0.8 * (1 + 0.05 * act); al_ = 0.55 + 0.45 * act
+            if i == 0:
+                cC, rC = pose_C(t); ry = mix(rC[1], ry, hand); yv = mix(cC[1] - 40, yv, hand); sc_ = mix(0.8, sc_, hand); al_ = mix(1.0, al_, hand)
+            else:
+                al_ *= eo3(lin(t, SD + 0.42, SD + 0.75))
+            al_ *= 1 - eio(lin(t, SE - 0.05, SE + 0.3)) if i < 3 else 1
+            if al_ < 0.01: continue
+            scr_img = SCR[scr]
+            if i == 0 and t < C['motori'] + 0.2:
+                pp = eioexp(lin(t, C['motori'] - 0.15, C['motori'] + 0.15)); sh = int(pp * SW)
+                scr_img = SCR['aires'] if sh <= 0 else np.concatenate([SCR['aires'][:, sh:], SCR['fav'][:, :sh]], 1)
+            front = phone_front(scr_img, glare=500 + 500 * math.sin(t + i))
+            objs.append((float(cam.to_cam((x, 40 + yv, z))[2]), lambda dd, c, front=front, x=x, yv=yv, z=z, ry=ry, sc_=sc_, al_=al_:
+                         draw_phone(dd, c, front, (x, 40 + yv, z), (4, ry, 0), sc_, al_, focus=1380, dof=0.4)))
             # big category word behind the phone, slammed on the beat
             if act > 0.02:
                 pw = eoexp(lin(t, cues[i] - 0.06, cues[i] + 0.16))
@@ -311,7 +331,7 @@ def render_t(t):
         for k, (name, kind) in enumerate(items):
             th = math.radians(k * 30 + 70 * (t - SE)); ph_ = math.radians(-35 + (k % 4) * 23)
             R = 950 * ent * (1 - imp)
-            pos = (R * math.cos(ph_) * math.sin(th), R * math.sin(ph_) * 0.9 + 40, R * math.cos(ph_) * math.cos(th) * 0.9)
+            pos = (mix(LX[3], 0, EX(t)) + R * math.cos(ph_) * math.sin(th), R * math.sin(ph_) * 0.9 + 40, R * math.cos(ph_) * math.cos(th) * 0.9)
             al = clamp(ent * 2) * (1 - clamp((imp - 0.75) * 4))
             if al < 0.01: continue
             if kind == 1:
@@ -323,10 +343,15 @@ def render_t(t):
                 objs.append((float(cam.to_cam(pos)[2]), lambda dd, c, tex=tex, w=w, h=h, pos=pos, th=th, sc=sc, al=al:
                              draw_quad(dd, c, tex, pos, (w * sc, h * sc), (0, -math.degrees(th) * 0.4, 0), al, focus=2300, dof=0.6)))
         # central phone
-        front = phone_front(SCR['feed'], glare=400 + 600 * math.sin(t))
-        cz = 0.0; cy = 40 + math.sin(t * 2) * 8
+        e = EX(t); cx_ = mix(LX[3], 0, e); cz = 0.0
+        y3 = 40 + math.sin(t * 2 + 3) * 12 - 40; cy = mix(y3, 40 + math.sin(t * 2) * 8, e)
+        ry3 = -math.degrees(math.atan2(LX[3] - cam.pos[0], cz - cam.pos[2])) * 0.6 + 6 * math.sin(t * 1.5 + 3)
+        ry_ = mix(ry3, -10, e) + 360 * eioexp(lin(t, C['jedna'] + 0.25, C['aplikacija'] + 0.45))
+        pp = eioexp(lin(t, SE + 0.1, SE + 0.45)); sh = int(pp * SW)
+        scr_img = SCR['usluge'] if sh <= 0 else (SCR['feed'] if sh >= SW else np.concatenate([SCR['usluge'][:, sh:], SCR['feed'][:, :sh]], 1))
+        front = phone_front(scr_img, glare=400 + 600 * math.sin(t))
         if t < SF:
-            objs.append((float(cam.to_cam((0, cy, cz))[2]), lambda dd, c, front=front, cy=cy: draw_phone(dd, c, front, (0, cy, cz), (4, -10 + 360 * eioexp(lin(t, C['jedna'] + 0.25, C['aplikacija'] + 0.45)), 0), 0.8, 1.0, focus=1500)))
+            objs.append((float(cam.to_cam((cx_, cy, cz))[2]), lambda dd, c, front=front, cx_=cx_, cy=cy, ry_=ry_, e=e: draw_phone(dd, c, front, (cx_, cy, cz), (4, ry_, 0), mix(0.84, 0.8, e), 1.0, focus=mix(1380, 1500, e))))
         q = t - (C['jedna'] + 0.55)
         if 0 <= q < 0.5: d += light(540, 980, 700, 900, (120, 190, 255), 0.9 * math.exp(-q * 9))
         def world_txt(dd, c):
@@ -399,7 +424,7 @@ def brand(d, t):
 
 # motion blur: 2 subframes everywhere, 4 during whips/slams
 WHIPS = [(0.9, 1.6), (C['vec'] - 0.1, C['vec'] + 0.6), (C['motor'] - 0.25, C['motor'] + 0.2), (C['kupujes'] - 0.15, C['kupujes'] + 0.3), (C['prodajes'] - 0.1, SC + 0.3),
-         (C['ai'] - 0.1, C['ai'] + 0.3)] + [(C[k] - 0.25, C[k] + 0.12) for k in ('kvadovi', 'oprema', 'servisi')] + [(SE - 0.1, C['motosvet'] + 0.4), (C['jedna'] - 0.1, C['aplikacija'] + 0.5), (SF - 0.1, SF + 0.6)]
+         (C['ai'] - 0.1, C['ai'] + 0.3)] + [(C[k] - 0.3, C[k] + 0.14) for k in ('kvadovi', 'oprema', 'servisi')] + [(SD - 0.05, SD + 0.5)] + [(SE - 0.1, C['motosvet'] + 0.4), (C['jedna'] - 0.1, C['aplikacija'] + 0.5), (SF - 0.1, SF + 0.6)]
 def render(i):
     t = i / FPS; n = 4 if any(a <= t <= b for a, b in WHIPS) else 2
     d = sum(render_t(t + (k - (n - 1) / 2) / (FPS * n) * 0.9) for k in range(n)) / n
