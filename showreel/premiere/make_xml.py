@@ -19,7 +19,7 @@ SCENES = [('S1_HOOK', 0, 3), ('S2_MOTION_GRAPHICS', 3, 10), ('S3_STORYTELLING', 
 STEMS = ['music', 'sfx', 'ambience']
 MARKERS = [(0.5, 'ATTENTION — impact'), (1.0, 'IS — cut'), (1.5, 'EVERYTHING — boom'), (3.0, 'S2 · DESIGN IN MOTION'),
            (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME HAS A PURPOSE'), (12.05, 'Speed ramp — slow-mo'),
-           (13.2, 'Grade split LOG/GRADED'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
+           (10.15, 'Grade split LOG/GRADED'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
            (18.6, 'Fly-through → APPS'), (21.8, 'PRODUCTS — metal card'), (23.5, 'Portfolio wall'),
            (25.0, 'S5 · RHYTHM & IMPACT'), (26.5, 'PRECISION.'), (28.5, 'CREATIVITY.'), (30.5, 'IMPACT.'),
            (32.5, 'Dramatic pause'), (33.0, 'S6 · OUTRO'), (36.05, "LET'S CREATE SOMETHING DIFFERENT."), (39.35, 'End mark')]

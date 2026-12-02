@@ -183,20 +183,11 @@ function letterbox(ctx, k = 1) {
 function render(ctx, t) {
   this_ctx = ctx;
   if (t < 1.6) {
-    // SHOT A — dusk landscape, speed-ramped dolly
-    const tt = t + 0.45;
-    const camX = -320 * (1 - Math.exp(-3.2 * tt)) - tt * 14;
-    landscape(ctx, t, { camX, zoom: lerp(1.14, 1.05, E.outExpo(prog(tt, 0, 1.4))) });
-    title(ctx, 'EVERY FRAME', H / 2 + 20, 0.2, 1.62, { size: 92 })(t);
-  } else if (t < 3.2) {
-    tunnel(ctx, t - 1.6);
-    title(ctx, 'HAS A', H / 2 + 260, 1.9, 3.15, { size: 72, track0: 90, track1: 40 })(t);
-  } else if (t < 4.8) {
-    // SHOT C — grade split: LOG vs GRADED
-    const lt = t - 3.2;
+    // SHOT A — grade split (LOG vs GRADED) under "EVERY FRAME"
+    const lt = t;
     const G = layer('grade');
-    landscape(G.x, t, { camX: -80 - lt * 30, zoom: 1.32 - lt * 0.03, sunY: 560 });
-    const div = lerp(W * 0.86, W * 0.14, E.inOutCubic(prog(lt, 0.1, 1.35)));
+    landscape(G.x, t, { camX: -80 - lt * 30, zoom: 1.32 - lt * 0.03, sunY: 618 });
+    const div = lerp(W * 0.86, W * 0.14, E.inOutCubic(prog(lt, 0.15, 1.4)));
     ctx.save();
     ctx.filter = 'saturate(0.25) contrast(0.68) brightness(1.08)';
     ctx.drawImage(G.c, 0, 0, W, H);
@@ -205,12 +196,22 @@ function render(ctx, t) {
     ctx.filter = 'contrast(1.12) saturate(1.15)';
     ctx.drawImage(G.c, 0, 0, W, H); ctx.restore();
     ctx.fillStyle = C.white; ctx.fillRect(div - 1, 0, 2, H);
-    ctx.save(); ctx.beginPath(); ctx.arc(div, H / 2, 26, 0, TAU); ctx.fillStyle = C.white; ctx.fill();
-    ctx.fillStyle = C.black; ctx.beginPath(); ctx.moveTo(div - 6, H / 2 - 7); ctx.lineTo(div - 13, H / 2); ctx.lineTo(div - 6, H / 2 + 7); ctx.moveTo(div + 6, H / 2 - 7); ctx.lineTo(div + 13, H / 2); ctx.lineTo(div + 6, H / 2 + 7); ctx.fill();
+    const hy = H / 2 + 210;
+    ctx.save(); ctx.beginPath(); ctx.arc(div, hy, 26, 0, TAU); ctx.fillStyle = C.white; ctx.fill();
+    ctx.fillStyle = C.black; ctx.beginPath(); ctx.moveTo(div - 6, hy - 7); ctx.lineTo(div - 13, hy); ctx.lineTo(div - 6, hy + 7); ctx.moveTo(div + 6, hy - 7); ctx.lineTo(div + 13, hy); ctx.lineTo(div + 6, hy + 7); ctx.fill();
     ctx.restore();
     ctx.save(); ctx.font = F('MonoMed', 16); ctx.fillStyle = C.white; ctx.globalAlpha = 0.9;
     ctx.fillText('LOG  ·  S-LOG3', 120, BAR + 60);
     ctx.textAlign = 'right'; ctx.fillText('GRADED  ·  REC.709', W - 120, BAR + 60); ctx.restore();
+    title(ctx, 'EVERY FRAME', H / 2 + 20, 0.2, 1.62, { size: 92 })(t);
+  } else if (t < 3.2) {
+    tunnel(ctx, t - 1.6);
+    title(ctx, 'HAS A', H / 2 + 260, 1.9, 3.15, { size: 72, track0: 90, track1: 40 })(t);
+  } else if (t < 4.8) {
+    // SHOT C — dusk landscape, speed-ramped dolly
+    const tt = t - 3.2 + 0.45;
+    const camX = -320 * (1 - Math.exp(-3.2 * tt)) - tt * 14;
+    landscape(ctx, t, { camX, zoom: lerp(1.14, 1.05, E.outExpo(prog(tt, 0, 1.4))) });
   } else {
     // SHOT D — eclipse, then match-cut ring into the 3D torus
     const lt = t - 4.8;
