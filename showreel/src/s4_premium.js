@@ -265,7 +265,7 @@ let thumbs = null, centerTile = null;
 function getThumbs() {
   if (thumbs) return thumbs;
   const { renderScene, SCENES } = require('./timeline');
-  const list = [0.75, 1.2, 1.95, 4.75, 7.6, 10.8, 12.0, 13.9, 15.7, 17.7, 19.9, 22.2, 27.6, 28.8, 30.2, 36.6, 2.4, 8.6, 11.2, 16.0];
+  const list = [0.75, 1.2, 1.95, 4.75, 7.6, 10.8, 12.0, 13.9, 15.7, 17.7, 19.9, 22.2, 27.6, 28.8, 30.2, 35.6, 2.4, 8.6, 11.2, 16.0];
   thumbs = list.map(gt => {
     const i = SCENES.findIndex(s => gt >= s.start && gt < s.end);
     const Lr = makeLayer(W, H, L.SCALE * 0.25);

@@ -10,12 +10,12 @@ from scipy import signal
 from scipy.io import wavfile
 
 SR = 48000
-DUR = 40.0
+DUR = 39.0
 
 
 def T(t):
-    """Old 41 s cue time -> new 40 s timeline (montage gaps 28.0-28.5 and 30.0-30.5 removed)."""
-    return t - 0.5 * (t >= 28.0) - 0.5 * (t >= 30.0)
+    """Original 41 s cue time -> 39 s timeline (montage gaps 28.0-28.5, 30.0-30.5 and the 32.0-33.0 montage/pause removed)."""
+    return t - 0.5 * (t >= 28.0) - 0.5 * (t >= 30.0) - 1.0 * (t >= 32.0)
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), 'stems')
@@ -262,8 +262,8 @@ PROG = ['Dm', 'Bb', 'F', 'C']
 def chord_at(t):
     if t < 3:
         return 'Dm'
-    if t >= 32:
-        return ['Dm', 'Bb', 'Gm', 'Dm'][min(3, int((t - 32) / 2))]
+    if t >= 31:
+        return ['Dm', 'Bb', 'Gm', 'Dm'][min(3, int((t - 31) / 2))]
     return PROG[int((t - 3) / 2) % 4]
 
 
@@ -395,29 +395,29 @@ def build_music():
         place(drums, snare(0.25 + 0.5 * k / 16), tq, 0.8)
     # 25-31.5 peak
     t = 25.0
-    while t < 31.5 - 1e-6:
+    while t < 31.0 - 1e-6:
         bar = t
         c = chord_at(bar + 0.01)
         for k in range(4):
-            if bar + k * 0.5 < 31.5: K(bar + k * 0.5, 1.05)
+            if bar + k * 0.5 < 31.0: K(bar + k * 0.5, 1.05)
         for k in (0.5, 1.5):
-            if bar + k < 31.5: place(drums, clap(0.75), bar + k, 1.0); place(drums, snare(0.35), bar + k, 1.0)
+            if bar + k < 31.0: place(drums, clap(0.75), bar + k, 1.0); place(drums, snare(0.35), bar + k, 1.0)
         for k in range(16):
             tq = bar + k * 0.125
-            if tq < 31.5: place(drums, hat(0.34 if k % 2 else 0.2), tq, 1.0, 0.35 if k % 2 else -0.35)
+            if tq < 31.0: place(drums, hat(0.34 if k % 2 else 0.2), tq, 1.0, 0.35 if k % 2 else -0.35)
         place(bass, softclip(sos_filter(signal.sawtooth(2 * np.pi * note(ROOT[c]) * tt(1.98)), 'low', 520), 1.5) * np.minimum(1, tt(1.98) / 0.01), bar, 0.5)
         place(M, supersaw([note(m) for m in CHORDS[c]] + [note(CHORDS[c][0] + 12)], 2.0, 3000, 0.03), bar, 0.42)
         tones = [note(m + 12) for m in CHORDS[c]] + [note(CHORDS[c][0] + 24)]
         for k in range(16):
             tq = bar + k * 0.125
-            if tq < 31.5: place(M, pluck(tones[k % 4], 0.18, 4200), tq, 0.16, -0.5 if k % 2 else 0.5)
+            if tq < 31.0: place(M, pluck(tones[k % 4], 0.18, 4200), tq, 0.16, -0.5 if k % 2 else 0.5)
         t += 2.0
     # 32-40 outro: pad + piano
-    place(M, supersaw([note(m) for m in [50, 57, 62, 64, 65]], 8.0, 900, 1.5), 32.0, 0.55)
+    place(M, supersaw([note(m) for m in [50, 57, 62, 64, 65]], 8.0, 900, 1.5), 31.0, 0.55)
     mel = [(33.45, 74), (33.89, 77), (34.33, 81), (35.2, 76), (36.05, 74), (36.28, 81), (37.2, 79), (38.0, 77), (39.35, 74), (39.35, 62), (39.35, 69)]
     for tm, m in mel:
         place(M, reverb(piano(note(m), 3.0, 0.5), IR_HALL, 0.45), T(tm), 0.32, 0.15)
-    place(bass, np.sin(2 * np.pi * note(26) * tt(7.5)) * np.minimum(1, tt(7.5) / 1.0) * np.minimum(1, (7.5 - tt(7.5)) / 2.0), 32.0, 0.5)
+    place(bass, np.sin(2 * np.pi * note(26) * tt(7.5)) * np.minimum(1, tt(7.5) / 1.0) * np.minimum(1, (7.5 - tt(7.5)) / 2.0), 31.0, 0.5)
 
     # sidechain ducking of music + bass by the kick
     duck = 1 - 0.45 * kick_env
@@ -427,10 +427,10 @@ def build_music():
     a, b = int(11.95 * SR), int(13.0 * SR)
     seg = music[a:b].copy()
     music[a:b] = sweep_filter(seg, 'low', 9000, 350, curve=0.35) * 0.9
-    # mute for dramatic pause 32.5-33.0 (with short fade)
-    fa, fb = int(31.47 * SR), int(31.5 * SR)
+    # cut the peak cleanly at the end of IMPACT (31.0) so the outro starts on silence + pad
+    fa, fb = int(30.97 * SR), int(31.0 * SR)
     music[fa:fb] *= np.linspace(1, 0, fb - fa)[:, None]
-    music[fb:int(32.0 * SR)] = 0
+    music[fb:int(31.02 * SR)] *= 0.0  # hard switch from the peak into the outro
     return music
 
 
@@ -552,9 +552,6 @@ def build_sfx():
     P(shing(2.0, 1300), 30.95, 0.2)
     P(shimmer(0.6, 2200), 31.0, 0.2)
     for k in range(4): P(whoosh(0.35, 0.6, 500, 8000, -0.9 if k % 2 else 0.9, 0.9 if k % 2 else -0.9), 31.55 + k * 0.03, 0.35)
-    for i, tc in enumerate([32.0, 32.125, 32.25, 32.375]): P(sub_impact(0.3, 150, 70, 0.1, click=1.0, noise=0.4), tc, 0.4, (-0.5, 0.5)[i % 2])
-    P(riser(0.65, 300, 5000), 31.85, 0.6)
-    P(click(5200, 0.015, 0.2), 32.62, 0.12)
     # --- OUTRO
     P(sub_impact(2.0, 50, 30, 1.2, click=0.1, noise=0.3, drive=1.0), 33.0, 0.4)
     P(blip(1760, 1760, 1.2, 0.0) * np.hanning(int(1.2 * SR)), 33.05, 0.05)
@@ -592,8 +589,6 @@ def build_ambience():
     hum = sos_filter(rng.standard_normal(len(sh)), 'low', 200) * 0.12 * np.minimum(1, sh / 0.5) * np.minimum(1, (8 - sh) / 0.5)
     place(A, hum, 17.0, 1.0)
     # silence the bed during the dramatic pause, ease back in for outro
-    a, b = int(31.5 * SR), int(32.0 * SR)
-    A[a:b] *= 0.15
     A *= np.minimum(1, t / 0.1)[:, None]
     return A
 

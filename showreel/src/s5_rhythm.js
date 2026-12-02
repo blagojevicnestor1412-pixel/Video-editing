@@ -6,7 +6,6 @@ const { W, H, F, C, E, clamp, lerp, prog, spring, noise1, hash, rng, text, measu
 const SHOTS = [
   [0.0, 0.25, 0, 1.78, 'push'], [0.25, 0.5, 3, 0.45, 'rot'], [0.5, 0.75, 2, 5.62, 'push'],
   [0.75, 1.0, 1, 4.6, 'slide'], [1.0, 1.25, 3, 3.7, 'push'], [1.25, 1.5, 2, 1.05, 'rot'],
-  [6.0, 6.125, 3, 0.9, 'push'], [6.125, 6.25, 2, 5.9, 'push'], [6.25, 6.375, 1, 5.2, 'push'], [6.375, 6.5, 0, 2.2, 'push'],
 ];
 
 function montage(ctx, t, sh) {
