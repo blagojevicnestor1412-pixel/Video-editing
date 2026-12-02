@@ -486,11 +486,9 @@ def build_sfx():
     for k in range(10): P(whoosh(0.2, 0.5, 1200, 8000, -0.9 if k % 2 else 0.9, 0), 12.95 + k * 0.025, 0.22)
     P(sub_impact(0.9, 95, 42, 0.35), 13.2, 0.6); P(whoosh(0.4, 0.15, 3000, 300), 13.2, 0.45)
     P(whoosh(1.3, 0.5, 400, 2500, 0.7, -0.7, 0.8), 10.15, 0.3)
-    P(whoosh(0.9, 0.3, 200, 1800, -0.4, 0.4, 0.7), 13.2, 0.25)
     P(mech_click(), 11.4, 0.3)
     P(reverse_swell(0.8), 14.0, 0.3)
-    P(sub_impact(1.0, 70, 35, 0.6, click=0.2), 14.8, 0.45)
-    P(riser(0.85, 150, 900, tone=True), 14.8, 0.35)
+    P(riser(2.4, 120, 900, tone=True), 13.25, 0.3)
     P(boom(4.0, 48, 25), 15.65, 0.9)
     P(shing(2.5, 2400), 15.62, 0.3)
     P(shimmer(1.4, 3000), 15.95, 0.25)
@@ -577,13 +575,13 @@ def build_ambience():
     air = sos_filter(rng.standard_normal((N, 2)), 'band', [2000, 9000]) * 0.008
     A += room + air
     # wind for landscape shots
-    wind = sweep_filter(rng.standard_normal((int(5.2 * SR), 2)), 'band' if False else 'low', 500, 1500, curve=1.0)
+    wind = sweep_filter(rng.standard_normal((int(3.4 * SR), 2)), 'band' if False else 'low', 500, 1500, curve=1.0)
     wenv = np.sin(np.linspace(0, np.pi, len(wind))) ** 0.7
     place(A, wind * wenv[:, None] * 0.35, 9.9, 1.0)
     # deep space drone for eclipse
-    dd = tt(2.4)
-    drone = (np.sin(2 * np.pi * 36.7 * dd) + 0.5 * np.sin(2 * np.pi * 55 * dd + np.sin(dd * 1.5))) * np.sin(np.pi * dd / 2.4)
-    place(A, drone * 0.25, 14.7, 1.0)
+    dd = tt(3.9)
+    drone = (np.sin(2 * np.pi * 36.7 * dd) + 0.5 * np.sin(2 * np.pi * 55 * dd + np.sin(dd * 1.5))) * np.sin(np.pi * dd / 3.9)
+    place(A, drone * 0.25, 13.2, 1.0)
     # studio hum under 3D section
     sh = tt(8.0)
     hum = sos_filter(rng.standard_normal(len(sh)), 'low', 200) * 0.12 * np.minimum(1, sh / 0.5) * np.minimum(1, (8 - sh) / 0.5)

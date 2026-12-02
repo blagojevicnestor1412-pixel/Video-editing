@@ -116,11 +116,11 @@ function eclipse(ctx, t, tr) { // t: shot-local (0..1.7+), tr: transition 0..1 i
     ctx.fillRect(x + t * 6, y, s, s);
   }
   ctx.restore();
-  const rise = E.outCubic(prog(t, 0, 1.7));
+  const rise = E.inOutSine(prog(t, -1.6, 1.7));
   let cx = W / 2, cy = lerp(1330, 1210, rise), R = 760;
   cx = lerp(cx, W / 2, tr); cy = lerp(cy, H / 2, E.inOutCubic(tr)); R = lerp(R, 260, E.inOutCubic(tr));
   const peak = Math.exp(-Math.pow((t - 0.85) / 0.18, 2));
-  const inten = 0.55 + 0.45 * prog(t, 0, 0.8) + peak * 0.6;
+  const inten = 0.35 + 0.65 * E.inOutSine(prog(t, -1.6, 0.8)) + peak * 0.6;
   // corona
   const co = ctx.createRadialGradient(cx, cy, R * 0.98, cx, cy, R * (1.45 - tr * 0.3));
   co.addColorStop(0, `rgba(255,226,170,${0.55 * inten * (1 - tr * 0.8)})`); co.addColorStop(0.25, `rgba(200,150,80,${0.22 * inten * (1 - tr)})`); co.addColorStop(1, 'rgba(0,0,0,0)');
@@ -207,20 +207,15 @@ function render(ctx, t) {
   } else if (t < 3.2) {
     tunnel(ctx, t - 1.6);
     title(ctx, 'HAS A', H / 2 + 260, 1.9, 3.15, { size: 72, track0: 90, track1: 40 })(t);
-  } else if (t < 4.8) {
-    // SHOT C — dusk landscape, speed-ramped dolly
-    const tt = t - 3.2 + 0.45;
-    const camX = -320 * (1 - Math.exp(-3.2 * tt)) - tt * 14;
-    landscape(ctx, t, { camX, zoom: lerp(1.14, 1.05, E.outExpo(prog(tt, 0, 1.4))) });
   } else {
-    // SHOT D — eclipse, then match-cut ring into the 3D torus
+    // SHOT C — eclipse (3.2–7.0): slow rise, flare on the beat at 5.65, then match-cut ring into the 3D torus
     const lt = t - 4.8;
     const tr = E.inOutCubic(prog(t, 6.5, 7.0));
     eclipse(ctx, lt, tr);
     title(ctx, 'PURPOSE.', 300, 5.15, 6.55, { size: 128, w: 'Light', track0: 90, track1: 44, fill: '#F1DDB0' })(t);
   }
   // cut accents: flash frames + light leak
-  [1.6, 3.2, 4.8].forEach(c => {
+  [1.6, 3.2].forEach(c => {
     const d = t - c; if (d < 0 || d > 0.2) return;
     ctx.fillStyle = `rgba(255,240,215,${0.45 * (1 - d / 0.2)})`; ctx.fillRect(0, 0, W, H);
   });
