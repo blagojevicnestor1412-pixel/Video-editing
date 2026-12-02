@@ -13,15 +13,15 @@ from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.').resolve()   # deliverable root
 FPS, W, H = 30, 3840, 2160
-TOTAL = 36 * FPS
-SCENES = [('S1_HOOK', 0, 3), ('S2_MOTION_GRAPHICS', 3, 10), ('S3_STORYTELLING', 10, 17),
-          ('S4_PREMIUM', 17, 23.5), ('S5_RHYTHM', 23.5, 28), ('S6_OUTRO', 28, 36)]
+TOTAL = 34 * FPS
+SCENES = [('S1_HOOK', 0, 3), ('S2_MOTION_GRAPHICS', 3, 10), ('S3_STORYTELLING', 10, 15),
+          ('S4_PREMIUM', 15, 21.5), ('S5_RHYTHM', 21.5, 26), ('S6_OUTRO', 26, 34)]
 STEMS = ['music', 'sfx', 'ambience']
 MARKERS = [(0.5, 'ATTENTION — impact'), (1.0, 'IS — cut'), (1.5, 'EVERYTHING — boom'), (3.0, 'S2 · DESIGN IN MOTION'),
-           (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME HAS A PURPOSE'), (10.15, 'Grade split LOG/GRADED'),
-           (12.05, 'Speed ramp — slow-mo'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
-           (18.6, 'Fly-through → APPS'), (21.8, 'PRODUCTS — metal card'), (23.5, 'PRECISION.'), (25.0, 'CREATIVITY.'),
-           (26.5, 'IMPACT.'), (28.0, 'S6 · OUTRO'), (31.05, "LET'S CREATE SOMETHING DIFFERENT."), (34.35, 'End mark')]
+           (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME — grade split'), (11.0, 'HAS A — speed ramp'),
+           (12.5, 'PURPOSE. — eclipse flare'), (15.0, 'S4 · PREMIUM — torus match cut'),
+           (16.6, 'Fly-through → APPS'), (19.8, 'PRODUCTS — metal card'), (21.5, 'PRECISION.'), (23.0, 'CREATIVITY.'),
+           (24.5, 'IMPACT.'), (26.0, 'S6 · OUTRO'), (29.05, "LET'S CREATE SOMETHING DIFFERENT."), (32.35, 'End mark')]
 
 
 def url(p):

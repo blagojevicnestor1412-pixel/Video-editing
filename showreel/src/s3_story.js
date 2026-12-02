@@ -159,11 +159,12 @@ function eclipse(ctx, t, tr) { // t: shot-local (0..1.7+), tr: transition 0..1 i
 // ---------- titles ----------
 function title(ctx, str, y, t0, t1, opts = {}) {
   return (t) => {
-    const a = E.outCubic(prog(t, t0, t0 + 0.45)) * (1 - E.inCubic(prog(t, t1 - 0.25, t1)));
+    const fin = opts.fin || 0.45, fout = opts.fout || 0.25;
+    const a = E.outCubic(prog(t, t0, t0 + fin)) * (1 - E.inCubic(prog(t, t1 - fout, t1)));
     if (a <= 0) return;
-    const tr = lerp(opts.track0 || 70, opts.track1 || 26, E.glide(prog(t, t0, t1)));
+    const tr = lerp(opts.track0 || 70, opts.track1 || 26, (opts.trackEase || E.glide)(prog(t, t0, opts.trackEnd || t1)));
     const font = F(opts.w || 'Light', opts.size || 84);
-    const blur = 14 * (1 - E.outCubic(prog(t, t0, t0 + 0.5)));
+    const blur = 14 * (1 - E.outCubic(prog(t, t0, t0 + fin + 0.05)));
     ctx_title(this_ctx, str, y, font, tr, a, blur, opts.fill || C.white);
   };
 }
@@ -180,14 +181,20 @@ function letterbox(ctx, k = 1) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, b); ctx.fillRect(0, H - b, W, b);
 }
 
+function punch(ctx, t, cut, amt = 0.09) {
+  const k = 1 + amt * (1 - E.outExpo(prog(t, cut, cut + 0.35)));
+  ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2);
+}
+
+// 5 s, beat-locked: 0–1 grade split · 1–2 light tunnel · 2–5 eclipse (flare on the beat at 2.5) → torus
 function render(ctx, t) {
   this_ctx = ctx;
-  if (t < 1.6) {
+  if (t < 1.0) {
     // SHOT A — grade split (LOG vs GRADED) under "EVERY FRAME"
     const lt = t;
     const G = layer('grade');
-    landscape(G.x, t, { camX: -80 - lt * 30, zoom: 1.32 - lt * 0.03, sunY: 618 });
-    const div = lerp(W * 0.86, W * 0.14, E.inOutCubic(prog(lt, 0.15, 1.4)));
+    landscape(G.x, t, { camX: -60 - lt * 90, zoom: 1.4 - E.outCubic(prog(lt, -0.3, 1.0)) * 0.12, sunY: 618 });
+    const div = lerp(W * 0.9, W * 0.1, E.inOutExpo(prog(lt, 0.06, 0.78)));
     ctx.save();
     ctx.filter = 'saturate(0.25) contrast(0.68) brightness(1.08)';
     ctx.drawImage(G.c, 0, 0, W, H);
@@ -195,6 +202,9 @@ function render(ctx, t) {
     ctx.save(); ctx.beginPath(); ctx.rect(div, 0, W - div, H); ctx.clip();
     ctx.filter = 'contrast(1.12) saturate(1.15)';
     ctx.drawImage(G.c, 0, 0, W, H); ctx.restore();
+    // divider with a short light trail (reads the speed)
+    const v = W * 0.8 * (E.inOutExpo(prog(lt + 1 / 30, 0.06, 0.78)) - E.inOutExpo(prog(lt, 0.06, 0.78)));
+    if (v > 2) { const g = ctx.createLinearGradient(div, 0, div + v * 3, 0); g.addColorStop(0, 'rgba(255,255,255,0.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(div, 0, v * 3, H); }
     ctx.fillStyle = C.white; ctx.fillRect(div - 1, 0, 2, H);
     const hy = H / 2 + 210;
     ctx.save(); ctx.beginPath(); ctx.arc(div, hy, 26, 0, TAU); ctx.fillStyle = C.white; ctx.fill();
@@ -203,30 +213,38 @@ function render(ctx, t) {
     ctx.save(); ctx.font = F('MonoMed', 16); ctx.fillStyle = C.white; ctx.globalAlpha = 0.9;
     ctx.fillText('LOG  ·  S-LOG3', 120, BAR + 60);
     ctx.textAlign = 'right'; ctx.fillText('GRADED  ·  REC.709', W - 120, BAR + 60); ctx.restore();
-    title(ctx, 'EVERY FRAME', H / 2 + 20, 0.2, 1.62, { size: 92 })(t);
-  } else if (t < 3.2) {
-    tunnel(ctx, t - 1.6);
-    title(ctx, 'HAS A', H / 2 + 260, 1.9, 3.15, { size: 72, track0: 90, track1: 40 })(t);
+    title(ctx, 'EVERY FRAME', H / 2 + 20, 0.04, 1.02, { size: 96, fin: 0.18, fout: 0.08, track0: 90, track1: 24, trackEnd: 0.45, trackEase: E.outExpo })(t);
+  } else if (t < 2.0) {
+    // SHOT B — light tunnel, speed ramp compressed to 1 s
+    ctx.save(); punch(ctx, t, 1.0);
+    tunnel(ctx, (t - 1.0) * 1.6);
+    ctx.restore();
+    title(ctx, 'HAS A', H / 2 + 260, 1.04, 2.02, { size: 76, fin: 0.16, fout: 0.08, track0: 110, track1: 40, trackEnd: 1.4, trackEase: E.outExpo })(t);
   } else {
-    // SHOT C — eclipse (3.2–7.0): slow rise, flare on the beat at 5.65, then match-cut ring into the 3D torus
-    const lt = t - 4.8;
-    const tr = E.inOutCubic(prog(t, 6.5, 7.0));
-    eclipse(ctx, lt, tr);
-    title(ctx, 'PURPOSE.', 300, 5.15, 6.55, { size: 128, w: 'Light', track0: 90, track1: 44, fill: '#F1DDB0' })(t);
+    // SHOT C — eclipse: fast rise, flare on the beat (2.5), match-cut ring into the 3D torus at 5.0
+    const lt = t - 2.0;
+    const e = lt < 0.5 ? -1.6 + lt * 4.9 : 0.85 + (lt - 0.5);
+    const tr = E.inOutCubic(prog(t, 4.5, 5.0));
+    ctx.save(); punch(ctx, t, 2.0, 0.07);
+    const push = 1 + 0.05 * E.outCubic(prog(t, 2.5, 4.5)) * (1 - tr);
+    ctx.translate(W / 2, H * 0.62); ctx.scale(push, push); ctx.translate(-W / 2, -H * 0.62);
+    eclipse(ctx, e, tr);
+    ctx.restore();
+    title(ctx, 'PURPOSE.', 300, 2.38, 4.55, { size: 132, w: 'Light', fin: 0.22, fout: 0.2, track0: 110, track1: 44, trackEnd: 3.1, trackEase: E.outExpo, fill: '#F1DDB0' })(t);
   }
   // cut accents: flash frames + light leak
-  [1.6, 3.2].forEach(c => {
-    const d = t - c; if (d < 0 || d > 0.2) return;
-    ctx.fillStyle = `rgba(255,240,215,${0.45 * (1 - d / 0.2)})`; ctx.fillRect(0, 0, W, H);
+  [1.0, 2.0].forEach(c => {
+    const d = t - c; if (d < 0 || d > 0.15) return;
+    ctx.fillStyle = `rgba(255,240,215,${0.5 * (1 - d / 0.15)})`; ctx.fillRect(0, 0, W, H);
   });
-  const lk = Math.exp(-Math.pow((t - 3.2) / 0.22, 2));
+  const lk = Math.exp(-Math.pow((t - 2.0) / 0.18, 2));
   if (lk > 0.02) {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(W * 0.8, H * 0.3, 0, W * 0.8, H * 0.3, 900);
     g.addColorStop(0, `rgba(255,150,60,${0.5 * lk})`); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
   }
-  letterbox(ctx, 1 - E.inOutCubic(prog(t, 6.45, 6.95)));
+  letterbox(ctx, 1 - E.inOutCubic(prog(t, 4.45, 4.95)));
 }
 
 module.exports = { render, landscape, tunnel, eclipse };

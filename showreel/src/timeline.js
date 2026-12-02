@@ -5,12 +5,12 @@ const { W, H, C, E, prog, clamp, layer, blit } = L;
 const SCENES = [
   { id: 'S1_HOOK', name: 'The Hook', start: 0, end: 3, mod: './s1_hook' },
   { id: 'S2_MOTION_GRAPHICS', name: 'Motion Graphics', start: 3, end: 10, mod: './s2_motion' },
-  { id: 'S3_STORYTELLING', name: 'Visual Storytelling', start: 10, end: 17, mod: './s3_story' },
-  { id: 'S4_PREMIUM', name: 'Premium Animation', start: 17, end: 23.5, mod: './s4_premium' },
-  { id: 'S5_RHYTHM', name: 'Rhythm & Impact', start: 23.5, end: 28, offset: 1.5, mod: './s5_rhythm' },
-  { id: 'S6_OUTRO', name: 'The Outro', start: 28, end: 36, mod: './s6_outro' },
+  { id: 'S3_STORYTELLING', name: 'Visual Storytelling', start: 10, end: 15, mod: './s3_story' },
+  { id: 'S4_PREMIUM', name: 'Premium Animation', start: 15, end: 21.5, mod: './s4_premium' },
+  { id: 'S5_RHYTHM', name: 'Rhythm & Impact', start: 21.5, end: 26, offset: 1.5, mod: './s5_rhythm' },
+  { id: 'S6_OUTRO', name: 'The Outro', start: 26, end: 34, mod: './s6_outro' },
 ];
-const DURATION = 36;
+const DURATION = 34;
 const mods = {};
 function scene(i) {
   const s = SCENES[i];

@@ -14,7 +14,7 @@ DUR = 39.0
 
 
 # sections removed from the 39 s build timeline (start, end) — spliced out on the beat after synthesis
-CUTS = [(23.5, 26.5)]
+CUTS = [(15.0, 17.0), (23.5, 26.5)]
 
 
 def splice(x):
@@ -353,38 +353,26 @@ def build_music():
     # --- sections
     # 0-3 hook: no groove (impacts are SFX). Drone + pad from 1.5
     place(M, supersaw([note(m) for m in CHORDS['Dm']], 1.6, 900, 0.5), 1.5, 0.55)
-    # 3-10 groove A
+    # 3-15 groove A (motion graphics + storytelling, same driving pulse)
     t = 3.0
-    while t < 10.0 - 1e-6:
+    while t < 15.0 - 1e-6:
         bar = t
         for k in (0, 1.0, 1.375):
-            if bar + k < 10: K(bar + k, 0.95)
+            if bar + k < 15: K(bar + k, 0.95)
         for k in (0.5, 1.5):
             place(drums, clap(0.55), bar + k, 1.0)
         for k in range(8):
             tt_ = bar + k * 0.25
-            if tt_ < 9.95: place(drums, hat(0.35 if k % 2 else 0.22), tt_, 1.0, 0.25)
+            if tt_ < 14.95: place(drums, hat(0.35 if k % 2 else 0.22), tt_, 1.0, 0.25)
         c = chord_at(bar + 0.01)
         place(bass, np.sin(2 * np.pi * note(ROOT[c]) * tt(1.95)) * np.minimum(1, tt(1.95) / 0.01) * np.minimum(1, (1.95 - tt(1.95)) / 0.05), bar, 0.55)
         place(M, supersaw([note(m) for m in CHORDS[c]], 2.0, 1100, 0.15), bar, 0.38)
         tones = [note(m + 12) for m in CHORDS[c]] + [note(CHORDS[c][0] + 24)]
         for k in range(16):
-            place(M, pluck(tones[k % 4], 0.2, 1800 + 1500 * ((bar - 3) / 7)), bar + k * 0.125, 0.13, -0.4 if k % 2 else 0.4)
+            place(M, pluck(tones[k % 4], 0.2, 1800 + 1500 * min(1.0, (bar - 3) / 7)), bar + k * 0.125, 0.13, -0.4 if k % 2 else 0.4)
         t += 2.0
-    # 10-17 cinematic half-time
-    t = 10.0
-    while t < 17.0 - 1e-6:
-        bar = t
-        c = chord_at(bar + 0.01)
-        if not (14.4 < bar + 0 < 15.6):
-            K(bar, 1.0)
-            if bar + 1.0 < 17: place(drums, snare(0.9, big=True), bar + 1.0, 0.8)
-        place(M, supersaw([note(m) for m in CHORDS[c]] + [note(CHORDS[c][0] - 12)], min(2.0, 17 - bar), 1500, 0.4), bar, 0.5)
-        place(bass, sos_filter(signal.sawtooth(2 * np.pi * note(ROOT[c]) * tt(1.95)), 'low', 260) * np.minimum(1, tt(1.95) / 0.02) * np.minimum(1, (1.95 - tt(1.95)) / 0.1), bar, 0.65)
-        t += 2.0
-    for k in range(int((17 - 13.2) / 0.25)):
-        tq = 13.2 + k * 0.25
-        if not (14.6 < tq < 15.65): place(drums, hat(0.18), tq, 1.0, -0.3)
+    for k in range(16):  # 16th hats lift the storytelling section
+        place(drums, hat(0.16), 11.0 + k * 0.25 + 0.125, 1.0, -0.3)
     # 17-25 full build
     t = 17.0
     while t < 25.0 - 1e-6:
@@ -439,7 +427,7 @@ def build_music():
     M *= duck[:, None]; bass *= (1 - 0.6 * kick_env)[:, None]
     music = M + bass + drums
     # speed-ramp slow-motion: low-pass + dip 12.05-12.85
-    a, b = int(11.95 * SR), int(13.0 * SR)
+    a, b = int(11.25 * SR), int(11.85 * SR)
     seg = music[a:b].copy()
     music[a:b] = sweep_filter(seg, 'low', 9000, 350, curve=0.35) * 0.9
     # cut the peak cleanly at the end of IMPACT (31.0) so the outro starts on silence + pad
@@ -499,24 +487,23 @@ def build_sfx():
     P(riser(0.4, 800, 3000), 9.6, 0.35)
     P(whoosh(0.5, 0.7, 150, 3000), 9.6, 0.6)
     P(boom(3.0, 50, 28), 10.0, 0.75)
-    # --- STORYTELLING
-    P(shimmer(1.2, 1800), 10.2, 0.22)
-    P(sub_impact(0.9, 90, 40, 0.3), 11.6, 0.5); P(whoosh(0.5, 0.2, 2500, 200), 11.6, 0.6)
-    for k in range(10): P(whoosh(0.25, 0.5, 900, 6000, 0.9 if k % 2 else -0.9, 0), 11.62 + k * 0.045, 0.2)
-    P(tape_stop(0.45, 260), 12.02, 0.45)
-    P(reverb(sub_impact(1.6, 40, 25, 1.0, click=0, noise=0.2), IR_HALL, 0.5), 12.1, 0.4)
-    P(riser(0.4, 300, 4000), 12.65, 0.6)
-    for k in range(10): P(whoosh(0.2, 0.5, 1200, 8000, -0.9 if k % 2 else 0.9, 0), 12.95 + k * 0.025, 0.22)
-    P(sub_impact(0.9, 95, 42, 0.35), 13.2, 0.6); P(whoosh(0.4, 0.15, 3000, 300), 13.2, 0.45)
-    P(whoosh(1.3, 0.5, 400, 2500, 0.7, -0.7, 0.8), 10.15, 0.3)
-    P(mech_click(), 11.4, 0.3)
-    P(reverse_swell(0.8), 14.0, 0.3)
-    P(riser(2.4, 120, 900, tone=True), 13.25, 0.3)
-    P(boom(4.0, 48, 25), 15.65, 0.9)
-    P(shing(2.5, 2400), 15.62, 0.3)
-    P(shimmer(1.4, 3000), 15.95, 0.25)
-    P(reverse_swell(0.5), 16.5, 0.6)
-    P(whoosh(0.5, 0.85, 300, 5000), 16.5, 0.45)
+    # --- STORYTELLING (10-15, fast cut)
+    P(whoosh(0.75, 0.5, 400, 4000, 0.8, -0.8, 0.9), 10.06, 0.42)
+    P(shimmer(0.6, 2000), 10.05, 0.22)
+    P(mech_click(), 10.78, 0.35)
+    P(sub_impact(0.9, 95, 42, 0.3), 11.0, 0.55); P(whoosh(0.4, 0.15, 3000, 250), 11.0, 0.5)
+    for k in range(8): P(whoosh(0.22, 0.5, 900, 6000, 0.9 if k % 2 else -0.9, 0), 11.0 + k * 0.03, 0.2)
+    P(tape_stop(0.3, 260), 11.27, 0.45)
+    P(reverb(sub_impact(1.0, 40, 25, 0.6, click=0, noise=0.2), IR_HALL, 0.5), 11.35, 0.35)
+    P(riser(0.22, 400, 5000, tone=False), 11.58, 0.5)
+    for k in range(8): P(whoosh(0.18, 0.5, 1200, 8000, -0.9 if k % 2 else 0.9, 0), 11.75 + k * 0.02, 0.22)
+    P(sub_impact(0.9, 95, 42, 0.35), 12.0, 0.6); P(whoosh(0.35, 0.15, 3000, 300), 12.0, 0.45)
+    P(riser(0.5, 200, 2500), 12.0, 0.45)
+    P(boom(4.0, 48, 25), 12.5, 0.95)
+    P(shing(2.2, 2400), 12.47, 0.3)
+    P(shimmer(1.2, 3000), 12.45, 0.22)
+    P(reverse_swell(0.5), 14.5, 0.6)
+    P(whoosh(0.5, 0.85, 300, 5000), 14.5, 0.45)
     # --- PREMIUM
     P(sub_impact(1.2, 80, 36, 0.5), 17.0, 0.6)
     P(shing(1.8, 1500), 17.05, 0.22)
@@ -595,13 +582,13 @@ def build_ambience():
     air = sos_filter(rng.standard_normal((N, 2)), 'band', [2000, 9000]) * 0.008
     A += room + air
     # wind for landscape shots
-    wind = sweep_filter(rng.standard_normal((int(3.4 * SR), 2)), 'band' if False else 'low', 500, 1500, curve=1.0)
+    wind = sweep_filter(rng.standard_normal((int(1.3 * SR), 2)), 'band' if False else 'low', 500, 1500, curve=1.0)
     wenv = np.sin(np.linspace(0, np.pi, len(wind))) ** 0.7
     place(A, wind * wenv[:, None] * 0.35, 9.9, 1.0)
     # deep space drone for eclipse
-    dd = tt(3.9)
-    drone = (np.sin(2 * np.pi * 36.7 * dd) + 0.5 * np.sin(2 * np.pi * 55 * dd + np.sin(dd * 1.5))) * np.sin(np.pi * dd / 3.9)
-    place(A, drone * 0.25, 13.2, 1.0)
+    dd = tt(3.0)
+    drone = (np.sin(2 * np.pi * 36.7 * dd) + 0.5 * np.sin(2 * np.pi * 55 * dd + np.sin(dd * 1.5))) * np.sin(np.pi * dd / 3.0)
+    place(A, drone * 0.25, 12.0, 1.0)
     # studio hum under 3D section
     sh = tt(8.0)
     hum = sos_filter(rng.standard_normal(len(sh)), 'low', 200) * 0.12 * np.minimum(1, sh / 0.5) * np.minimum(1, (8 - sh) / 0.5)
