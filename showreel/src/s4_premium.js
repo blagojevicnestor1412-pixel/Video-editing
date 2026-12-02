@@ -132,7 +132,7 @@ function appScreen(u) {
   rrect(g, SW / 2 - 52, 24, 104, 30, 15); g.fillStyle = '#000'; g.fill();
   g.fillStyle = C.white; g.fillRect(SW - 76, 34, 22, 11); g.fillRect(SW - 52, 36, 3, 7);
   g.font = F('Reg', 15); g.fillStyle = '#8d9097'; g.fillText('Good evening,', 32, 104);
-  g.font = F('Bold', 30); g.fillStyle = C.white; g.fillText('Portfolio', 32, 140);
+  g.font = F('Bold', 30); g.fillStyle = C.white; g.fillText('Wallet', 32, 140);
   g.beginPath(); g.arc(SW - 52, 122, 20, 0, TAU); g.fillStyle = L.goldGrad(g, SW - 72, 102, SW - 32, 142); g.fill();
   // balance card
   rrect(g, 24, 168, SW - 48, 150, 22); g.fillStyle = L.goldGrad(g, 24, 168, SW - 24, 318, Math.sin(u * 1.4) * 0.5); g.fill();
@@ -160,20 +160,20 @@ function appScreen(u) {
   rows.forEach(([a, b], i) => {
     const e = E.glide(prog(u, 0.9 + i * 0.15, 1.5 + i * 0.15));
     if (e <= 0) return;
-    const y = 530 + i * 72;
+    const y = 524 + i * 64;
     g.save(); g.globalAlpha = e; g.translate(80 * (1 - e), 0);
-    rrect(g, 24, y, SW - 48, 60, 16); g.fillStyle = '#1d1d21'; g.fill();
-    g.beginPath(); g.arc(56, y + 30, 16, 0, TAU); g.fillStyle = i === 0 ? C.gold : '#34353a'; g.fill();
-    g.fillStyle = C.white; g.font = F('Semi', 15); g.fillText(a, 84, y + 35);
-    g.textAlign = 'right'; g.fillStyle = C.goldHi; g.fillText(b, SW - 40, y + 35); g.textAlign = 'left';
+    rrect(g, 24, y, SW - 48, 56, 16); g.fillStyle = '#1d1d21'; g.fill();
+    g.beginPath(); g.arc(56, y + 28, 15, 0, TAU); g.fillStyle = i === 0 ? C.gold : '#34353a'; g.fill();
+    g.fillStyle = C.white; g.font = F('Semi', 15); g.fillText(a, 84, y + 33);
+    g.textAlign = 'right'; g.fillStyle = C.goldHi; g.fillText(b, SW - 40, y + 33); g.textAlign = 'left';
     g.restore();
   });
   // nav
-  rrect(g, 60, SH - 96, SW - 120, 58, 29); g.fillStyle = '#1f1f23'; g.fill();
+  rrect(g, 60, SH - 82, SW - 120, 56, 28); g.fillStyle = '#1f1f23'; g.fill();
   const act = Math.min(3, Math.floor(clamp(prog(u, 2.0, 2.8)) * 2 + 0.0)) ;
   const ax = lerp(60 + 32, 60 + 32 + (SW - 184) / 3, E.inOutCubic(prog(u, 2.2, 2.5)));
-  g.beginPath(); g.arc(ax, SH - 67, 18, 0, TAU); g.fillStyle = C.gold; g.fill();
-  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(92 + k * (SW - 184) / 3, SH - 67, 5, 0, TAU); g.fillStyle = C.white; g.fill(); }
+  g.beginPath(); g.arc(ax, SH - 54, 18, 0, TAU); g.fillStyle = C.gold; g.fill();
+  for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(92 + k * (SW - 184) / 3, SH - 54, 5, 0, TAU); g.fillStyle = C.white; g.fill(); }
   g.restore();
   return s.c;
 }

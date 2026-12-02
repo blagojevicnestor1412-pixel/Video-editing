@@ -23,7 +23,7 @@ function hud(ctx, t, a, dark = false) {
   ctx.globalAlpha = a * 0.85;
   ctx.textAlign = 'right'; ctx.fillText(tc, W - 96, H - 96);
   ctx.fillText('3840 × 2160  ·  30 FPS', W - 96, 96);
-  ctx.textAlign = 'left'; ctx.fillText('SHOWREEL — 2026', 120, H - 96);
+  ctx.textAlign = 'left'; 
   ctx.fillText('REC', 120, 96);
   ctx.fillStyle = C.gold; ctx.globalAlpha = a * (Math.sin(t * 9) > -0.2 ? 1 : 0.25);
   ctx.beginPath(); ctx.arc(104, 96, 6, 0, Math.PI * 2); ctx.fill();
