@@ -167,15 +167,14 @@ function render(ctx, t) {
     g.restore();
   });
   g.restore();
-  // specular sweep across letters
+  // specular sweep across letters (re-draw glyphs with a moving highlight band)
   const sw = prog(lt, 0.55, 1.05);
   if (sw > 0 && sw < 1) {
-    g.save();
     const bx = lerp(ox - 300, ox + m.width + 300, E.inOutCubic(sw));
-    g.globalCompositeOperation = 'source-atop';
-    const gr = g.createLinearGradient(bx - 160, 0, bx + 160, 0);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(235,207,142,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const gr = g.createLinearGradient(bx - 170, 0, bx + 170, 0);
+    gr.addColorStop(0, 'rgba(235,207,142,0)'); gr.addColorStop(0.5, 'rgba(250,232,185,0.95)'); gr.addColorStop(1, 'rgba(235,207,142,0)');
+    g.save(); g.font = font; g.fillStyle = gr;
+    m.chars.forEach(c => { if (c.ch !== '.') g.fillText(c.ch, ox + c.x, base); });
     g.restore();
   }
   // gold rule under word
@@ -188,8 +187,8 @@ function render(ctx, t) {
 
   // dot position (for zoom-through)
   const dotC = m.chars[m.chars.length - 1];
-  const dx = (W / 2 + (ox + dotC.x + dotC.w * 0.5 - W / 2) * push) + sx;
-  const dy = (H / 2 + (base - 22 - H / 2) * push) + sy;
+  const dx = (W / 2 + (ox + dotC.x + 21.5 - W / 2) * push) + sx;
+  const dy = (H / 2 + (base - 19 - H / 2) * push) + sy;
   const zp = prog(lt, 1.02, 1.5);
   if (zp <= 0) { blit(ctx, S); return; }
   // zoom through the gold period with radial zoom blur
@@ -199,7 +198,8 @@ function render(ctx, t) {
   for (let i = 0; i < steps; i++) {
     const s = zz * (1 - i * 0.035 * Math.min(1, zp * 3));
     ctx.save(); ctx.globalAlpha = 1 / (i + 1);
-    ctx.translate(dx, dy); ctx.scale(s, s); ctx.translate(-dx, -dy);
+    const cxT = lerp(dx, W / 2, E.inOutCubic(zp)), cyT = lerp(dy, H / 2, E.inOutCubic(zp));
+    ctx.translate(cxT, cyT); ctx.scale(s, s); ctx.translate(-dx, -dy);
     ctx.drawImage(S.c, 0, 0, W, H); ctx.restore();
   }
   // converge into solid gold (match cut to scene 2)

@@ -42,6 +42,7 @@ const E = {
   inOutCubic: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
   outQuart: x => 1 - Math.pow(1 - x, 4), inQuart: x => x ** 4,
   outQuint: x => 1 - Math.pow(1 - x, 5),
+  inOutQuart: x => x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2,
   inOutQuint: x => x < .5 ? 16 * x ** 5 : 1 - Math.pow(-2 * x + 2, 5) / 2,
   inExpo: x => x === 0 ? 0 : Math.pow(2, 10 * x - 10),
   outExpo: x => x === 1 ? 1 : 1 - Math.pow(2, -10 * x),
@@ -257,14 +258,13 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 function tri(ctx, img, s0, s1, s2, d0, d1, d2) {
   const [x0, y0] = s0, [x1, y1] = s1, [x2, y2] = s2;
   const [u0, v0] = d0, [u1, v1] = d1, [u2, v2] = d2;
-  const den = x0 * (y2 - y1) - x1 * y2 + x2 * y1 + (x1 - x2) * y0;
-  if (Math.abs(den) < 1e-9) return;
-  const a = -(y0 * (u2 - u1) - y1 * u2 + y2 * u1 + (y1 - y2) * u0) / den;
-  const b = (y0 * (v2 - v1) - y1 * v2 + y2 * v1 + (y1 - y2) * v0) / den;
-  const c = (x0 * (u2 - u1) - x1 * u2 + x2 * u1 + (x1 - x2) * u0) / den;
-  const d = -(x0 * (v2 - v1) - x1 * v2 + x2 * v1 + (x1 - x2) * v0) / den;
-  const e = (x0 * (y2 * u1 - y1 * u2) + y0 * (x1 * u2 - x2 * u1) + (x2 * y1 - x1 * y2) * u0) / den;
-  const f = (x0 * (y2 * v1 - y1 * v2) + y0 * (x1 * v2 - x2 * v1) + (x2 * y1 - x1 * y2) * v0) / den;
+  const sx1 = x1 - x0, sy1 = y1 - y0, sx2 = x2 - x0, sy2 = y2 - y0;
+  const dx1 = u1 - u0, dy1 = v1 - v0, dx2 = u2 - u0, dy2 = v2 - v0;
+  const det = sx1 * sy2 - sx2 * sy1;
+  if (Math.abs(det) < 1e-9) return;
+  const a = (dx1 * sy2 - dx2 * sy1) / det, c = (dx2 * sx1 - dx1 * sx2) / det;
+  const b = (dy1 * sy2 - dy2 * sy1) / det, d = (dy2 * sx1 - dy1 * sx2) / det;
+  const e = u0 - a * x0 - c * y0, f = v0 - b * x0 - d * y0;
   // expand dest triangle slightly to hide seams
   const cxm = (u0 + u1 + u2) / 3, cym = (v0 + v1 + v2) / 3, ex = 0.6;
   const g = (u, v) => { const dx = u - cxm, dy = v - cym, l = Math.hypot(dx, dy) || 1; return [u + dx / l * ex, v + dy / l * ex]; };
