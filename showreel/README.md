@@ -1,6 +1,6 @@
 # PORTFOLIO_SHOWREEL: source project
 
-A 40-second 4K/30 fps showreel. All picture and sound is generated in code: no stock footage, samples or presets, so there are no licensing restrictions.
+A 36-second 4K/30 fps showreel. All picture and sound is generated in code: no stock footage, samples or presets, so there are no licensing restrictions.
 
 ## Folder layout
 | Path | Contents |

@@ -13,6 +13,21 @@ SR = 48000
 DUR = 39.0
 
 
+# sections removed from the 39 s build timeline (start, end) — spliced out on the beat after synthesis
+CUTS = [(23.5, 26.5)]
+
+
+def splice(x):
+    xf = int(0.012 * SR)
+    for a, b in sorted(CUTS, reverse=True):
+        ia, ib = int(a * SR), int(b * SR)
+        head, tail = x[:ia].copy(), x[ib:].copy()
+        r = np.linspace(0, 1, xf)[:, None]
+        head[-xf:] = head[-xf:] * (1 - r) + tail[:xf] * r
+        x = np.concatenate([head, tail[xf:], np.zeros((xf,) + x.shape[1:], x.dtype)])
+    return x
+
+
 def T(t):
     """Original 41 s cue time -> 39 s timeline (montage gaps 28.0-28.5, 30.0-30.5 and the 32.0-33.0 montage/pause removed)."""
     return t - 0.5 * (t >= 28.0) - 0.5 * (t >= 30.0) - 1.0 * (t >= 32.0)
@@ -437,7 +452,10 @@ def build_music():
 # ------------------------------------------------------------------ SFX timeline
 def build_sfx():
     S = buf()
-    P = lambda x, t, g=1.0, p=0.0: place(S, x, T(t), g, p)
+    def P(x, t, g=1.0, p=0.0):
+        if any(a - 0.05 <= T(t) < b - 0.05 for a, b in CUTS):
+            return  # cue belongs to a section that was edited out
+        place(S, x, T(t), g, p)
     # --- HOOK
     P(click(5200, 0.02, 0.4), 0.04, 0.35)
     P(reverse_swell(0.45), 0.05, 0.5)
@@ -634,6 +652,8 @@ if __name__ == '__main__':
     print('music...'); music = build_music()
     print('sfx...'); sfx = build_sfx()
     print('ambience...'); amb = build_ambience()
+    music, sfx, amb = splice(music), splice(sfx), splice(amb)
+    N = len(music); DUR = N / SR
     mix, g = master(music, sfx, amb)
     # stems carry the same gain staging as the master so they sum back to (almost) the final mix in Premiere
     fade = np.clip((DUR - np.arange(N) / SR) / 0.6, 0, 1)

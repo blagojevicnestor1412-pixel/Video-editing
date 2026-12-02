@@ -13,16 +13,15 @@ from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.').resolve()   # deliverable root
 FPS, W, H = 30, 3840, 2160
-TOTAL = 39 * FPS
+TOTAL = 36 * FPS
 SCENES = [('S1_HOOK', 0, 3), ('S2_MOTION_GRAPHICS', 3, 10), ('S3_STORYTELLING', 10, 17),
-          ('S4_PREMIUM', 17, 25), ('S5_RHYTHM', 25, 31), ('S6_OUTRO', 31, 39)]
+          ('S4_PREMIUM', 17, 23.5), ('S5_RHYTHM', 23.5, 28), ('S6_OUTRO', 28, 36)]
 STEMS = ['music', 'sfx', 'ambience']
 MARKERS = [(0.5, 'ATTENTION — impact'), (1.0, 'IS — cut'), (1.5, 'EVERYTHING — boom'), (3.0, 'S2 · DESIGN IN MOTION'),
-           (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME HAS A PURPOSE'), (12.05, 'Speed ramp — slow-mo'),
-           (10.15, 'Grade split LOG/GRADED'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
-           (18.6, 'Fly-through → APPS'), (21.8, 'PRODUCTS — metal card'), (23.5, 'Portfolio wall'),
-           (25.0, 'S5 · RHYTHM & IMPACT'), (26.5, 'PRECISION.'), (28.0, 'CREATIVITY.'), (29.5, 'IMPACT.'),
-           (31.0, 'S6 · OUTRO'), (34.05, "LET'S CREATE SOMETHING DIFFERENT."), (37.35, 'End mark')]
+           (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME HAS A PURPOSE'), (10.15, 'Grade split LOG/GRADED'),
+           (12.05, 'Speed ramp — slow-mo'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
+           (18.6, 'Fly-through → APPS'), (21.8, 'PRODUCTS — metal card'), (23.5, 'PRECISION.'), (25.0, 'CREATIVITY.'),
+           (26.5, 'IMPACT.'), (28.0, 'S6 · OUTRO'), (31.05, "LET'S CREATE SOMETHING DIFFERENT."), (34.35, 'End mark')]
 
 
 def url(p):
@@ -55,7 +54,7 @@ def build():
 
     v1 = []
     for i, (sid, a, b) in enumerate(SCENES):
-        s, e = a * FPS, b * FPS
+        s, e = int(a * FPS), int(b * FPS)
         path = ROOT / 'SCENES' / f'{sid}.mp4'
         v1.append(f'<clipitem id="clip-{sid}"><name>{sid}</name><enabled>TRUE</enabled><duration>{e - s}</duration>{rate()}'
                   f'<start>{s}</start><end>{e}</end><in>0</in><out>{e - s}</out>{fref("file-" + sid, path, e - s, True, 0)}'

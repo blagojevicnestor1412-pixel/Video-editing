@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=${1:-renders_tmp}; WORKERS=${2:-4}
-TOTAL=1170   # 39 s @ 30 fps
+TOTAL=1080   # 36 s @ 30 fps
 mkdir -p "$OUT"
 CH=$(( (TOTAL + WORKERS - 1) / WORKERS ))
 pids=()
