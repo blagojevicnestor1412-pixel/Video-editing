@@ -6,9 +6,7 @@ const { W, H, F, C, E, clamp, lerp, prog, spring, noise1, hash, rng, text, measu
 const SHOTS = [
   [0.0, 0.25, 0, 1.78, 'push'], [0.25, 0.5, 3, 0.45, 'rot'], [0.5, 0.75, 2, 5.62, 'push'],
   [0.75, 1.0, 1, 4.6, 'slide'], [1.0, 1.25, 3, 3.7, 'push'], [1.25, 1.5, 2, 1.05, 'rot'],
-  [3.0, 3.25, 3, 5.5, 'push'], [3.25, 3.5, 2, 0.8, 'slide'],
-  [5.0, 5.25, 0, 0.66, 'push'], [5.25, 5.5, 1, 2.3, 'rot'],
-  [7.0, 7.125, 3, 0.9, 'push'], [7.125, 7.25, 2, 5.9, 'push'], [7.25, 7.375, 1, 5.2, 'push'], [7.375, 7.5, 0, 2.2, 'push'],
+  [6.0, 6.125, 3, 0.9, 'push'], [6.125, 6.25, 2, 5.9, 'push'], [6.25, 6.375, 1, 5.2, 'push'], [6.375, 6.5, 0, 2.2, 'push'],
 ];
 
 function montage(ctx, t, sh) {
@@ -221,11 +219,11 @@ function render(ctx, t) {
   const sh = SHOTS.find(s => t >= s[0] && t < s[1]);
   if (sh) return montage(ctx, t, sh);
   if (t >= 1.5 && t < 3.0) return precision(ctx, t - 1.5);
-  if (t >= 3.5 && t < 5.0) return creativity(ctx, t - 3.5);
-  if (t >= 5.5 && t < 7.0) return impact(ctx, t - 5.5);
+  if (t >= 3.0 && t < 4.5) return creativity(ctx, t - 3.0);
+  if (t >= 4.5 && t < 6.0) return impact(ctx, t - 4.5);
   // 7.5–8.0: dramatic pause
   L.bg(ctx, '#000');
-  const lt = t - 7.5;
+  const lt = t - 6.5;
   const a = Math.sin(Math.PI * clamp(prog(lt, 0.05, 0.45)));
   if (a > 0) {
     glow(ctx, g => { g.fillStyle = C.goldHi; g.beginPath(); g.arc(W / 2, H / 2, 10, 0, TAU); g.fill(); }, 30, a);

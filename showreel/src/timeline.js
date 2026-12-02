@@ -7,10 +7,10 @@ const SCENES = [
   { id: 'S2_MOTION_GRAPHICS', name: 'Motion Graphics', start: 3, end: 10, mod: './s2_motion' },
   { id: 'S3_STORYTELLING', name: 'Visual Storytelling', start: 10, end: 17, mod: './s3_story' },
   { id: 'S4_PREMIUM', name: 'Premium Animation', start: 17, end: 25, mod: './s4_premium' },
-  { id: 'S5_RHYTHM', name: 'Rhythm & Impact', start: 25, end: 33, mod: './s5_rhythm' },
-  { id: 'S6_OUTRO', name: 'The Outro', start: 33, end: 41, mod: './s6_outro' },
+  { id: 'S5_RHYTHM', name: 'Rhythm & Impact', start: 25, end: 32, mod: './s5_rhythm' },
+  { id: 'S6_OUTRO', name: 'The Outro', start: 32, end: 40, mod: './s6_outro' },
 ];
-const DURATION = 41;
+const DURATION = 40;
 const mods = {};
 function scene(i) {
   const s = SCENES[i];

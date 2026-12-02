@@ -265,7 +265,7 @@ let thumbs = null, centerTile = null;
 function getThumbs() {
   if (thumbs) return thumbs;
   const { renderScene, SCENES } = require('./timeline');
-  const list = [0.75, 1.2, 1.95, 4.75, 7.6, 10.8, 12.0, 13.9, 15.7, 17.7, 19.9, 22.2, 27.6, 29.5, 31.1, 37.6, 2.4, 8.6, 11.2, 16.0];
+  const list = [0.75, 1.2, 1.95, 4.75, 7.6, 10.8, 12.0, 13.9, 15.7, 17.7, 19.9, 22.2, 27.6, 28.8, 30.2, 36.6, 2.4, 8.6, 11.2, 16.0];
   thumbs = list.map(gt => {
     const i = SCENES.findIndex(s => gt >= s.start && gt < s.end);
     const Lr = makeLayer(W, H, L.SCALE * 0.25);
@@ -406,9 +406,9 @@ function phoneScene(ctx, t, inHole) {
   ];
   const par = (ry) * 220;
   const exitC = E.inBack(prog(t, 4.2, 4.5));
-  cardsP.filter(c => c.d < 1).forEach(c => floatCard(ctx, c.k, c.x + par * c.d + (px - 500) * 0.4, c.y, spring(t - c.t0, 2.2, 0.45) * (1 - exitC), t));
+  cardsP.filter(c => c.d < 1).forEach(c => floatCard(ctx, c.k, c.x + noise1(t * 0.45 + c.y) * 5, c.y, spring(t - c.t0, 2.2, 0.45) * (1 - exitC), t));
   slab(ctx, appScreen(u), { w: 380, h: 800, r: 58, depth: 34, rx, ry, rz, pos: [px, -20 + Math.sin(t * 1.6) * 8, 160], side: [70, 72, 78], n: 9 });
-  cardsP.filter(c => c.d >= 1).forEach(c => floatCard(ctx, c.k, c.x + par * c.d + (px - 500) * 0.4, c.y, spring(t - c.t0, 2.2, 0.45) * (1 - exitC), t));
+  cardsP.filter(c => c.d >= 1).forEach(c => floatCard(ctx, c.k, c.x + noise1(t * 0.45 + c.y) * 5, c.y, spring(t - c.t0, 2.2, 0.45) * (1 - exitC), t));
   if (!inHole) sideTitle(ctx, t, 'APPS.', '02 — DIGITAL PRODUCTS', 'UI animation · product demos', 130, 0, 1.75, 4.55);
 }
 

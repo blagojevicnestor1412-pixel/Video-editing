@@ -13,16 +13,16 @@ from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.').resolve()   # deliverable root
 FPS, W, H = 30, 3840, 2160
-TOTAL = 41 * FPS
+TOTAL = 40 * FPS
 SCENES = [('S1_HOOK', 0, 3), ('S2_MOTION_GRAPHICS', 3, 10), ('S3_STORYTELLING', 10, 17),
-          ('S4_PREMIUM', 17, 25), ('S5_RHYTHM', 25, 33), ('S6_OUTRO', 33, 41)]
+          ('S4_PREMIUM', 17, 25), ('S5_RHYTHM', 25, 32), ('S6_OUTRO', 32, 40)]
 STEMS = ['music', 'sfx', 'ambience']
 MARKERS = [(0.5, 'ATTENTION — impact'), (1.0, 'IS — cut'), (1.5, 'EVERYTHING — boom'), (3.0, 'S2 · DESIGN IN MOTION'),
            (6.0, 'Dashboard build'), (10.0, 'S3 · EVERY FRAME HAS A PURPOSE'), (12.05, 'Speed ramp — slow-mo'),
            (10.15, 'Grade split LOG/GRADED'), (15.65, 'Eclipse flare'), (17.0, 'S4 · PREMIUM — torus match cut'),
            (18.6, 'Fly-through → APPS'), (21.8, 'PRODUCTS — metal card'), (23.5, 'Portfolio wall'),
-           (25.0, 'S5 · RHYTHM & IMPACT'), (26.5, 'PRECISION.'), (28.5, 'CREATIVITY.'), (30.5, 'IMPACT.'),
-           (32.5, 'Dramatic pause'), (33.0, 'S6 · OUTRO'), (36.05, "LET'S CREATE SOMETHING DIFFERENT."), (39.35, 'End mark')]
+           (25.0, 'S5 · RHYTHM & IMPACT'), (26.5, 'PRECISION.'), (28.0, 'CREATIVITY.'), (29.5, 'IMPACT.'),
+           (31.5, 'Dramatic pause'), (32.0, 'S6 · OUTRO'), (35.05, "LET'S CREATE SOMETHING DIFFERENT."), (38.35, 'End mark')]
 
 
 def url(p):
