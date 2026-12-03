@@ -461,7 +461,7 @@ def sc_nosys(t, Lb, Lf):
     s = 1.36 + 0.10 * eo_cubic(prog(t, 21.06, 22.9))
     fr, mt = speaker(tt, s, (540, 720), 'noir', matte=True)
     img = fr
-    if t > T_END:  # freeze -> mono hold
+    if t > T_END and not E.NATURAL:  # freeze -> mono hold
         k = eo_cubic(prog(t, T_END, T_END + 0.15))
         l = (img @ np.array([0.3, 0.59, 0.11], np.float32))[..., None]
         img = img * (1 - k) + np.repeat(l, 3, 2) * (1 - 0.15 * k) * k

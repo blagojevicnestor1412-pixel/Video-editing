@@ -71,11 +71,19 @@ def _curve(x, c=0.55, lift=0.03, gain=0.97):
 LUTC = (np.clip(_curve(np.linspace(0, 1, 256)) * 255, 0, 255)).astype(np.uint8)
 LUTBW = (np.clip(_curve(np.linspace(0, 1, 256) ** 1.08, 0.95, 0.0, 1.0) * 255, 0, 255)).astype(np.uint8)
 SHARP = np.array([[0, -0.3, 0], [-0.3, 2.2, -0.3], [0, -0.3, 0]], np.float32)
+NATURAL = True   # original footage colours (only a gentle contrast curve)
+LUTN = (np.clip(_curve(np.linspace(0, 1, 256), 0.18, 0.012, 0.99) * 255, 0, 255)).astype(np.uint8)
 _gc = {}
 def graded(idx, mode='noir'):
     k = (idx, mode)
     if k in _gc: return _gc[k]
     fr = np.asarray(F[idx])  # RGB
+    if NATURAL:
+        out = cv2.LUT(fr, LUTN)
+        out = cv2.filter2D(out, -1, SHARP)
+        if len(_gc) > 8: _gc.clear()
+        _gc[k] = out
+        return out
     if mode == 'bw':
         l = cv2.cvtColor(fr, cv2.COLOR_RGB2GRAY)
         l = cv2.LUT(l, LUTBW)
