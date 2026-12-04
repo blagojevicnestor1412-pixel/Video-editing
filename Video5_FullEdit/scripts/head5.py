@@ -32,6 +32,7 @@ def cl(x, a=0.0, b=1.0): return max(a, min(b, x))
 def prog(t, a, b): return cl((t - a) / (b - a)) if b != a else float(t >= a)
 def eo_expo(x): return 1 if x >= 1 else 1 - 2 ** (-10 * x)
 def eo_cubic(x): return 1 - (1 - x) ** 3
+def ss(x): x = cl(x); return x * x * (3 - 2 * x)
 def eio_cubic(x): return 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
 def eo_back(x, s=1.7): x = x - 1; return 1 + (s + 1) * x ** 3 + s * x ** 2
 def lerp(a, b, x): return a + (b - a) * x
@@ -79,7 +80,12 @@ def seg_at(t):
     for s in EDL:
         if s['out_in'] - 1e-6 <= t < s['out_out'] - 1e-6: return s
     return EDL[-1]
+SEGLOCK = None   # during a dissolve: keep reading one EDL segment past its edges (real handles)
 def src_time(t):
+    if SEGLOCK is not None:
+        s = SEGLOCK; st = s['src_in'] + (t - s['out_in'])
+        lo = max([0.0] + [c for c in CUTS if c <= s['src_in'] + 0.01]); hi = min([NSRC / FPS] + [c for c in CUTS if c >= s['src_out'] - 0.01])
+        return cl(st, lo + 0.5 / FPS, hi - 1.5 / FPS)
     s = seg_at(t); st = s['src_in'] + (min(t, T_END - 0.5 / FPS) - s['out_in'])
     for c in CUTS:
         if s['src_in'] < c < s['src_out']:
@@ -100,8 +106,8 @@ HEAD_A = (668, 150); HEAD_B = (600, 190)
 def shot(t, scale, head_out, drift=1.0):
     img = edited_src(src_idx(t))
     hx, hy = HEAD_B if cam_b(t) else HEAD_A
-    dx = (2.4 * math.sin(t * 0.9) + 1.2 * math.sin(t * 2.3 + 1)) * drift
-    dy = (1.8 * math.sin(t * 0.7 + 2) + 1.0 * math.sin(t * 1.9)) * drift
+    dx = (1.2 * math.sin(t * 0.5) + 0.4 * math.sin(t * 1.1 + 1)) * drift
+    dy = (0.9 * math.sin(t * 0.4 + 2) + 0.3 * math.sin(t * 0.9)) * drift
     ox, oy = head_out[0] + dx, head_out[1] + dy
     ox = cl(ox, CW - scale * (1280 - hx), scale * hx); oy = cl(oy, CH - scale * (720 - hy), scale * hy)
     M = K * np.array([[scale, 0, ox - scale * hx], [0, scale, oy - scale * hy]], np.float32)

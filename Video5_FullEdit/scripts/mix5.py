@@ -26,7 +26,9 @@ def place(buf,clip,t,g=0,fin=0.0,fout=0.0,trim=0.0,length=None):
 X={k:load(f'sfx/{k}.mp3') for k in ['whoosh','swish','pop','success','coin','box','thunder','buzzer','scribble','impact','music']}
 pk=lambda k: np.argmax(np.abs(X[k]).sum(1))/SR
 B=[S(x) for x in (2.28,6.42,8.08,10.77,12.01,13.55,17.10,19.11,21.46,22.53,25.33,28.29,33.38,38.30,41.04,44.52,46.85,47.76,49.82,51.15,55.63)]
-for b in B: place(mix_s,X['whoosh'],b-pk('whoosh'),-24)
+TALK={S(x) for x in (10.77,17.10,19.11,21.46,22.53,38.30,46.85,47.76,51.15)}  # talk-to-talk cuts: no whoosh, just the dissolve
+for b in B:
+    if min(abs(b-x) for x in TALK)>0.05: place(mix_s,X['whoosh'],b-pk('whoosh'),-29,fin=0.08)
 place(mix_s,X['impact'],0.0,-20,length=1.5,fout=0.6); place(mix_s,X['swish'],S(1.36),-22)
 for i in range(6): place(mix_s,X['box'],S(2.36)+i*0.13+0.3,-20)
 place(mix_s,X['coin'],S(3.9),-22)

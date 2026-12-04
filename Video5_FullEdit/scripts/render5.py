@@ -32,6 +32,7 @@ def cl(x, a=0.0, b=1.0): return max(a, min(b, x))
 def prog(t, a, b): return cl((t - a) / (b - a)) if b != a else float(t >= a)
 def eo_expo(x): return 1 if x >= 1 else 1 - 2 ** (-10 * x)
 def eo_cubic(x): return 1 - (1 - x) ** 3
+def ss(x): x = cl(x); return x * x * (3 - 2 * x)
 def eio_cubic(x): return 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
 def eo_back(x, s=1.7): x = x - 1; return 1 + (s + 1) * x ** 3 + s * x ** 2
 def lerp(a, b, x): return a + (b - a) * x
@@ -79,7 +80,12 @@ def seg_at(t):
     for s in EDL:
         if s['out_in'] - 1e-6 <= t < s['out_out'] - 1e-6: return s
     return EDL[-1]
+SEGLOCK = None   # during a dissolve: keep reading one EDL segment past its edges (real handles)
 def src_time(t):
+    if SEGLOCK is not None:
+        s = SEGLOCK; st = s['src_in'] + (t - s['out_in'])
+        lo = max([0.0] + [c for c in CUTS if c <= s['src_in'] + 0.01]); hi = min([NSRC / FPS] + [c for c in CUTS if c >= s['src_out'] - 0.01])
+        return cl(st, lo + 0.5 / FPS, hi - 1.5 / FPS)
     s = seg_at(t); st = s['src_in'] + (min(t, T_END - 0.5 / FPS) - s['out_in'])
     for c in CUTS:
         if s['src_in'] < c < s['src_out']:
@@ -100,8 +106,8 @@ HEAD_A = (668, 150); HEAD_B = (600, 190)
 def shot(t, scale, head_out, drift=1.0):
     img = edited_src(src_idx(t))
     hx, hy = HEAD_B if cam_b(t) else HEAD_A
-    dx = (2.4 * math.sin(t * 0.9) + 1.2 * math.sin(t * 2.3 + 1)) * drift
-    dy = (1.8 * math.sin(t * 0.7 + 2) + 1.0 * math.sin(t * 1.9)) * drift
+    dx = (1.2 * math.sin(t * 0.5) + 0.4 * math.sin(t * 1.1 + 1)) * drift
+    dy = (0.9 * math.sin(t * 0.4 + 2) + 0.3 * math.sin(t * 0.9)) * drift
     ox, oy = head_out[0] + dx, head_out[1] + dy
     ox = cl(ox, CW - scale * (1280 - hx), scale * hx); oy = cl(oy, CH - scale * (720 - hy), scale * hy)
     M = K * np.array([[scale, 0, ox - scale * hx], [0, scale, oy - scale * hy]], np.float32)
@@ -308,7 +314,7 @@ def talk(t, s, head, side='r'):
 #              SCENES  (all cue times written in SOURCE time via S())
 # ============================================================
 def e_months(t, cv):
-    img = talk(t, 1.12 - 0.1 * eo_expo(prog(t, 0, 0.4)) + 0.05 * eo_expo(prog(t, S(1.38), S(1.38) + .15)), (430, 210))
+    img = talk(t, 1.08 + 0.025 * ss(prog(t, 0, S(2.2))), (430, 210))
     block(cv, t, [('OVER THE LAST', 'k', S(0.94)), ('12 MONTHS', 'Y', S(1.38))], 1210, 230, 'r')
     return img
 
@@ -348,7 +354,7 @@ def e_flip(t, cv):
     return img
 
 def e_six(t, cv):
-    img = talk(t, 1.18 + 0.04 * prog(t, S(8.1), S(10.5)), (420, 220))
+    img = talk(t, 1.10 + 0.025 * ss(prog(t, S(8.0), S(10.6))), (420, 220))
     block(cv, t, [('FOR MORE THAN', 'k', S(8.12)), ('SIX FIGURES', 'h', S(8.74)), ('IN PURE', 'k', S(9.46)), ('PROFIT.', 'y', S(10.02))], 1200, 200, 'r')
     for i in range(3):
         t0 = S(9.08) + i * 0.12; q = eo_back(prog(t, t0, t0 + 0.45), 1.5)
@@ -356,7 +362,7 @@ def e_six(t, cv):
     return img
 
 def e_best(t, cv):
-    img = talk(t, 1.45 + 0.08 * prog(t, S(10.8), S(11.7)), (560, 240))
+    img = talk(t, 1.14 + 0.02 * ss(prog(t, S(10.7), S(11.8))), (560, 240))
     block(cv, t, [('AND THE', 'k', S(10.82)), ('BEST PART IS,', 'y', S(11.06))], 1200, 250, 'r')
     return img
 
@@ -376,22 +382,22 @@ def e_home(t, cv):
     return img
 
 def e_choice(t, cv):
-    img = shot(t, 0.98 + 0.05 * prog(t, S(17.1), S(18.9)) + 0.06 * eo_expo(prog(t, S(17.96), S(18.1))), (660, 260)) * (1 - 0.6 * SIDE_L)
+    img = shot(t, 1.0 + 0.025 * ss(prog(t, S(17.0), S(19.0))), (660, 260)) * (1 - 0.6 * SIDE_L)
     block(cv, t, [('THE POINT IS,', 'k', S(17.14)), ('THE CHOICE', 'h', S(17.82)), ('WAS MINE.', 'y', S(18.22))], 70, 380, 'l')
     return img
 
 def e_dream(t, cv):
-    img = talk(t, 1.15 + 0.05 * prog(t, S(19.1), S(20.9)), (420, 220))
+    img = talk(t, 1.10 + 0.025 * ss(prog(t, S(19.0), S(21.0))), (420, 220))
     block(cv, t, [('SOUNDS LIKE A', 'k', S(19.22)), ('DREAM', 'h', S(19.80)), ('COME TRUE,', 'y', S(19.94)), ('RIGHT?', 'k', S(20.48))], 1200, 200, 'r')
     return img
 
 def e_forme(t, cv):
-    img = shot(t, 0.95 + 0.08 * prog(t, S(21.44), S(22.48)), (640, 260)) * (1 - 0.55 * SIDE_L)
+    img = shot(t, 1.0 + 0.02 * ss(prog(t, S(21.3), S(22.6))), (640, 260)) * (1 - 0.55 * SIDE_L)
     block(cv, t, [('WELL,', 'k', S(21.48)), ('FOR ME', 'h', S(21.66)), ('IT WAS.', 'y', S(22.02))], 70, 430, 'l')
     return img
 
 def e_however(t, cv):
-    img = shot(t, 1.0 + 0.12 * eo_expo(prog(t, S(22.56), S(23.0))), (600, 260)) * (1 - 0.55 * SIDE_L)
+    img = shot(t, 1.02 + 0.03 * ss(prog(t, S(22.5), S(23.3))), (600, 260)) * (1 - 0.55 * SIDE_L)
     block(cv, t, [('HOWEVER,', 'r', S(22.62))], 70, 520, 'l', 1.25)
     return img
 
@@ -430,7 +436,7 @@ RP = road_path()
 def e_obst(t, cv):
     if t >= S(38.30):  # "was driving me absolutely nuts" -> talking head
         sh = 7 * math.sin(t * 55) * prog(t, S(40.02), S(40.1)) * (1 - prog(t, S(40.1), S(40.45)))
-        img = shot(t, 0.98 + 0.1 * prog(t, S(38.3), S(40.4)), (640 + sh, 260)) * (1 - 0.55 * SIDE_L)
+        img = shot(t, 1.0 + 0.03 * ss(prog(t, S(38.2), S(40.5))), (640 + sh, 260)) * (1 - 0.55 * SIDE_L)
         block(cv, t, [('WAS DRIVING ME', 'k', S(38.34)), ('ABSOLUTELY', 'h', S(39.38)), ('NUTS.', 'r', S(40.02))], 70, 380, 'l', 1.1)
         return img
     img = NAVY.copy()
@@ -498,14 +504,14 @@ def e_issues(t, cv):
     return img
 
 def e_guess(t, cv):
-    img = shot(t, 1.05 + 0.2 * eo_expo(prog(t, S(46.86), S(47.44))), (600, 260)) * (1 - 0.55 * SIDE_L)
+    img = shot(t, 1.04 + 0.03 * ss(prog(t, S(46.8), S(47.6))), (600, 260)) * (1 - 0.55 * SIDE_L)
     block(cv, t, [('AND', 'k', S(46.90)), ('GUESS WHAT?', 'h', S(47.10))], 70, 470, 'l')
     return img
 
 def e_fault(t, cv):
     t1 = S(48.20)
-    shk = 8 * math.exp(-max(t - t1, 0) * 10) * math.sin((t - t1) * 70) if t > t1 else 0
-    img = talk(t, 1.2 + 0.05 * prog(t, S(47.8), S(49.5)), (420 + shk, 220))
+    shk = 2.5 * math.exp(-max(t - t1, 0) * 10) * math.sin((t - t1) * 70) if t > t1 else 0
+    img = talk(t, 1.10 + 0.025 * ss(prog(t, S(47.7), S(49.6))), (420 + shk, 220))
     block(cv, t, [('IT WAS', 'k', S(47.84))], 1200, 160, 'r')
     q = prog(t, t1, t1 + 0.45)
     if q > 0:
@@ -517,7 +523,7 @@ def e_fault(t, cv):
 
 def e_nosys(t, cv):
     if t >= S(51.15):   # "...to handle the various nuances to this specific E2A flipping model."
-        img = talk(t, 1.18 + 0.07 * prog(t, S(51.2), S(55.2)), (430, 220))
+        img = talk(t, 1.10 + 0.03 * ss(prog(t, S(51.1), S(55.3))), (430, 220))
         block(cv, t, [('TO HANDLE THE VARIOUS', 'k', S(51.20)), ('NUANCES', 'h', S(52.32)), ('OF THIS SPECIFIC', 'k', S(52.80)), ('E2A FLIPPING', 'b', S(53.82)), ('MODEL.', 'b', S(54.88))], 1200, 160, 'r')
         q = eo_back(prog(t, S(53.9), S(54.3)))
         if q > 0:  # tiny ebay -> amazon chip
@@ -603,21 +609,42 @@ SCENES[0] = (0.0, e_months)
 BOUNDS = [a for a, _ in SCENES[1:]] + [S(38.30), S(13.55), S(51.15)]
 
 CL = Layer(OW, OH)
-def edited(t, fi):
+def render_scene(fn, t, lock=None):
+    global SEGLOCK
+    SEGLOCK = lock
     CL.clear(); cv = CL.c; cv.save(); cv.scale(K, K)
+    img = fn(t, cv); cv.restore(); SEGLOCK = None
+    return over(img, CL.get())
+
+def fn_at(t):
     fn = SCENES[0][1]
     for a, f_ in SCENES:
         if t >= a - 1e-6: fn = f_
-    img = fn(t, cv); cv.restore()
-    img = over(img, CL.get())
-    for b in BOUNDS:
-        d = t - b
-        if -0.10 < d < 0.12:
-            k = eo_cubic(cl((1 - abs(d) / 0.12) if d >= 0 else (1 - abs(d) / 0.10)))
-            M = cv2.getRotationMatrix2D((OW / 2, OH / 2), 0, 1 + 0.06 * k)
-            img = cv2.warpAffine(img, M, (OW, OH), borderMode=cv2.BORDER_REFLECT)
-            sm = cv2.GaussianBlur(cv2.resize(img, (OW // 4, OH // 4)), (0, 0), 3 * k + 0.01)
-            img = img * (1 - 0.8 * k) + cv2.resize(sm, (OW, OH)) * 0.8 * k
+    return fn
+
+XD = 0.22   # dissolve length (s), centred on the cut, using real footage handles on both sides
+EDGES = [s['out_in'] for s in EDL[1:]]
+def edl_pair(b):
+    k = min(range(len(EDGES)), key=lambda i: abs(EDGES[i] - b))
+    if abs(EDGES[k] - b) < 0.06: return EDL[k], EDL[k + 1]
+    return None, None
+INTERNAL = [S(38.30), S(13.55), S(51.15)]
+_frozen = {}
+def edited(t, fi):
+    img = None
+    for k in range(1, len(SCENES)):
+        b = SCENES[k][0]
+        if abs(t - b) < XD / 2:
+            A, B = edl_pair(b)
+            w = ss((t - (b - XD / 2)) / XD)
+            ia = render_scene(SCENES[k - 1][1], t, A); ib = render_scene(SCENES[k][1], t, B)
+            img = ia * (1 - w) + ib * w; break
+    if img is None:
+        for b in INTERNAL:
+            if 0 <= t - b < XD:
+                if b not in _frozen: _frozen[b] = render_scene(fn_at(b - 1 / FPS), b - 1 / FPS)
+                w = ss((t - b) / XD); img = _frozen[b] * (1 - w) + render_scene(fn_at(t), t) * w; break
+    if img is None: img = render_scene(fn_at(t), t)
     return np.clip(img + GRAIN[fi % len(GRAIN)] * 0.016, 0, 1)
 
 def frame(t, fi):
