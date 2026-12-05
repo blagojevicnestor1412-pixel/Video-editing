@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ADCC Serbia Nationals — Winner</title>
+<style>
+  @font-face { font-family: "Anton"; src: url("assets/Anton-Regular.ttf"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url("assets/BarlowCondensed-Medium.ttf"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("assets/BarlowCondensed-SemiBold.ttf"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("assets/BarlowCondensed-Bold.ttf"); }
+
+  :root {
+    --ink: #0c0c0c;
+    --red: #c8102e;
+    --white: #f2efe9;      /* warm off-white, reads like ink on stock rather than #fff */
+    --grey: #8d8a85;
+    --rule: rgba(242, 239, 233, .16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+
+  .poster {
+    position: relative;
+    width: 1080px; height: 1350px;
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--white);
+    font-family: "Barlow Condensed", sans-serif;
+  }
+
+  /* ---------- structure ---------- */
+  .spine {                       /* single red bar, bleeds off the top edge */
+    position: absolute; left: 0; top: 0;
+    width: 16px; height: 600px;  /* set by script to end on the name's baseline */
+    background: var(--red);
+  }
+
+  header {
+    position: absolute; left: 76px; right: 64px; top: 58px;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding-bottom: 34px;
+    border-bottom: 1px solid var(--rule);
+  }
+  header img { display: block; width: 268px; height: auto; mix-blend-mode: lighten; }
+  .kicker { display: flex; align-items: center; gap: 28px; }
+  .event {
+    font-weight: 600; font-size: 38px; line-height: 1;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- hero ---------- */
+  .hero { position: absolute; left: 76px; top: 266px; right: 64px; }
+
+  .tag {
+    display: inline-block;
+    font-family: "Anton", sans-serif;
+    font-size: 58px; line-height: 1;
+    letter-spacing: .06em;
+    padding: 14px 26px 12px 22px;
+    position: relative; z-index: 1;
+    isolation: isolate;
+  }
+  .tag::before {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background: var(--red);
+    filter: url(#rough);
+  }
+
+  .name {
+    font-family: "Anton", sans-serif;
+    font-size: 226px; line-height: .94;
+    text-transform: uppercase;
+    letter-spacing: -.005em;
+    margin-top: 18px;
+    margin-left: -8px;          /* optical: compensate Anton side bearing on A/V */
+  }
+  .name span { display: block; }
+
+  .team {
+    display: flex; align-items: center; gap: 18px;
+    margin-top: 34px;
+    font-weight: 500; font-size: 32px; letter-spacing: .22em;
+    text-transform: uppercase;
+  }
+  .team img { width: 52px; height: auto; display: block; }
+
+  /* ---------- result ---------- */
+  .result {
+    position: absolute; left: 76px; right: 64px; top: 978px;
+  }
+  .result-head {
+    display: flex; align-items: baseline; gap: 18px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--white);
+  }
+  .result-head h2 {
+    font-weight: 700; font-size: 28px; letter-spacing: .24em; text-transform: uppercase;
+  }
+  .result-head .bracket {
+    font-weight: 600; font-size: 24px; letter-spacing: .08em; color: var(--grey);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 64px 92px 1fr;
+    align-items: center; column-gap: 26px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .rank {
+    font-family: "Anton", sans-serif; font-size: 64px; line-height: 1; text-align: left;
+  }
+  .row.win .rank { color: var(--red); }
+  .row.loss { color: var(--grey); }
+
+  .photo { position: relative; width: 92px; height: 92px; }
+  .photo img { width: 92px; height: 92px; display: block; border-radius: 50%; }
+  .photo .mark {                   /* covers the old UI check badge, marks the winner */
+    position: absolute; right: -4px; bottom: -4px;
+    width: 42px; height: 42px; background: var(--red);
+    display: grid; place-items: center;
+    box-shadow: 0 0 0 4px var(--ink);
+  }
+
+  .who .n {
+    display: flex; align-items: center; gap: 14px;
+    font-weight: 600; font-size: 44px; line-height: 1.05; color: var(--white);
+  }
+  .row.loss .who .n { color: #c9c6c0; }
+  .who .n img { width: 32px; height: auto; display: block; }
+  .who .t {
+    margin-top: 6px;
+    font-weight: 500; font-size: 24px; letter-spacing: .14em; color: var(--grey);
+  }
+
+  /* ---------- foot ---------- */
+  .foot {
+    position: absolute; right: 64px; bottom: 50px;
+    width: 120px; height: 8px; background: var(--red);
+    filter: url(#rough);
+  }
+
+  /* ---------- texture: grain + low-frequency ink mottling ---------- */
+  .grain, .mottle { position: absolute; inset: 0; pointer-events: none; }
+  .mottle { opacity: .55; mix-blend-mode: soft-light; }
+  .grain  { opacity: .3; mix-blend-mode: overlay; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="7"/>
+    <feDisplacementMap in="SourceGraphic" scale="1.6"/>
+  </filter>
+</svg>
+
+<div class="poster">
+  <div class="spine"></div>
+
+  <header>
+    <img src="assets/adcc_logo.png" alt="ADCC Submission Fighting World Federation">
+  </header>
+
+  <section class="hero">
+    <div class="kicker"><div class="tag">WINNER</div><div class="event">Serbia Nationals</div></div>
+    <h1 class="name"><span>Andrej</span><span>Velanac</span></h1>
+    <div class="team">
+      <img src="assets/flag_serbia.png" alt="Serbia">
+      Team Velanac Uzice
+    </div>
+  </section>
+
+  <section class="result">
+    <div class="result-head">
+      <h2>Final</h2>
+      <span class="bracket">3-50</span>
+    </div>
+
+    <div class="row win">
+      <div class="rank">1</div>
+      <div class="photo"><img src="assets/athlete_velanac.png" alt=""><span class="mark"><svg width="20" height="16" viewBox="0 0 20 16"><path d="M2 8.5l5 5L18 2.5" fill="none" stroke="#f2efe9" stroke-width="3.2" stroke-linecap="square"/></svg></span></div>
+      <div class="who">
+        <div class="n"><img src="assets/flag_serbia.png" alt="Serbia">Andrej Velanac</div>
+        <div class="t">TEAM VELANAC UZICE</div>
+      </div>
+    </div>
+
+    <div class="row loss">
+      <div class="rank">2</div>
+      <div class="photo"><img src="assets/athlete_zivojinovic.png" alt=""></div>
+      <div class="who">
+        <div class="n"><img src="assets/flag_serbia.png" alt="Serbia">Luka Zivojinovic</div>
+        <div class="t">ViN BJJ</div>
+      </div>
+    </div>
+  </section>
+
+
+  <svg class="mottle" width="1080" height="1350">
+    <filter id="m"><feTurbulence type="fractalNoise" baseFrequency="0.004" numOctaves="3" seed="3"/><feColorMatrix type="saturate" values="0"/></filter>
+    <rect width="100%" height="100%" filter="url(#m)"/>
+  </svg>
+  <svg class="grain" width="1080" height="1350">
+    <filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="11" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <rect width="100%" height="100%" filter="url(#g)"/>
+  </svg>
+</div>
+<script>
+  document.fonts.ready.then(() => {
+    const poster = document.querySelector('.poster').getBoundingClientRect();
+    const name = document.querySelector('.name').getBoundingClientRect();
+    document.querySelector('.spine').style.height = (name.bottom - poster.top - 26) + 'px';
+  });
+</script>
+</body>
+</html>
