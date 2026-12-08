@@ -295,13 +295,21 @@ class Graphics:
         if not (a0 <= t <= a1 + 0.3):
             return
         u = self.u; x = 160 * u; y = 300 * u
-        out = ease_in_out((a1 + 0.25 - t) / 0.25)
-        # line grows on the first beat
-        lp = ease_out_expo((t - a0) / 0.35)
-        hline(f, x, x + 720 * u * lp, y, self.th, 0.9 * out)
+        def ease_in(v):
+            v = clamp01(v); return v ** 3
+        # exits mirror the entrances, in reverse order, landing on the cut:
+        # subline drops away, title sinks back under the line, line retracts
+        sub_out = 1 - ease_in((t - beat(24)) / 0.30)
+        ttl_out = 1 - ease_in((t - (beat(24) + BEAT / 2)) / 0.30)
+        ln_out = 1 - ease_in((t - beat(25)) / 0.21)
+        # line grows on the first beat (and shrinks back the same way)
+        lp = min(ease_out_expo((t - a0) / 0.35), ln_out)
+        if lp > 0.001:
+            hline(f, x, x + 720 * u * lp, y, self.th, 0.9)
         # title slides up out of the line on the next beat
         tt = beat(17)          # 6.650 -> 7.03
-        p = ease_out((t - tt) / 0.30)
+        p_in = ease_out((t - tt) / 0.30)
+        p = min(p_in, ttl_out)
         if p > 0:
             a, pad, asc = self.tc.get('ADCC SERBIAN NATIONALS', FONT_OSWALD, 92 * u, 0.06)
             dy = (1 - p) * 60 * u
@@ -309,12 +317,19 @@ class Graphics:
             h = a.shape[0]
             vis = int(max(0, min(h, h - dy)))
             if vis > 0:
-                blit(f, a[:vis], x - pad, y - 24 * u - h + dy, 1.0, 0.95 * out * p)
+                # fades in on entry; leaves by motion + mask only (no fade)
+                blit(f, a[:vis], x - pad, y - 24 * u - h + dy, 1.0, 0.95 * p_in)
         ts = beat(18)
         p2 = ease_out((t - ts) / 0.30)
-        if p2 > 0:
+        if p2 > 0 and sub_out > 0:
             a, pad, asc = self.tc.get('NO-GI SUBMISSION GRAPPLING  /  2026', FONT_MONO, 34 * u, 0.12)
-            blit(f, a, x - pad, y + 26 * u - (1 - p2) * 20 * u, 1.0, 0.75 * out * p2)
+            ys = y + 26 * u - (1 - p2) * 20 * u
+            h = a.shape[0]
+            # exit: slides back down, clipped at its own bottom edge
+            dys = (1 - sub_out) * h
+            vis = int(max(0, min(h, h - dys)))
+            if vis > 0:
+                blit(f, a[:vis], x - pad, ys + dys, 1.0, 0.75 * p2)
 
     # --- engage bar before the drop ---------------------------------------
     def engage(self, f, t):
@@ -491,7 +506,12 @@ class Mattes:
                     cur[:, self.X0:self.X1] = m
         x0, y0 = int(round(CROP_X)), int(round(CROP_Y))
         e = self.edge_x(n)
-        xramp = np.clip((self.xs - (e - 260)) / 200, 0, 1)
+        # before the hit the referee's torso is in the matte: cut it just left
+        # of the athlete. After it, only his arm is: feather that near the
+        # crop edge so the athlete's hips are never touched as he drifts left.
+        w = clamp01((n - 1122) / 12.0)
+        lo = (1 - w) * (e - 260) + w * self.X0
+        xramp = np.clip((self.xs - lo) / 200, 0, 1)
         out = []
         for full in (cur, mx):
             full *= xramp[None, :]
