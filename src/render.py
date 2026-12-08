@@ -430,23 +430,28 @@ class Mattes:
         n = int(min(max(n, 1108), 1186))
         if n in self.c:
             return self.c[n]
-        full = np.zeros((SRC_H, SRC_W), np.float32)
-        # temporal max over neighbours: keeps fast, motion-blurred limbs
+        cur = np.zeros((SRC_H, SRC_W), np.float32)
+        mx = np.zeros((SRC_H, SRC_W), np.float32)
+        # current matte + temporal max over neighbours (catches limbs the
+        # model drops in motion-blurred frames; used only at partial weight)
         for nn in (n - 1, n, n + 1):
             fn = os.path.join(self.d, f'm{min(max(nn, 1108), 1186):05d}.png')
             if os.path.exists(fn):
                 m = np.asarray(Image.open(fn), np.float32) / 255
-                np.maximum(full[:, self.X0:self.X1], m, out=full[:, self.X0:self.X1])
-        full *= self.xramp[None, :]
+                np.maximum(mx[:, self.X0:self.X1], m, out=mx[:, self.X0:self.X1])
+                if nn == n:
+                    cur[:, self.X0:self.X1] = m
         x0, y0 = int(round(CROP_X)), int(round(CROP_Y))
-        crop = full[y0:y0 + int(round(CROP_H)), x0:x0 + int(round(CROP_W))]
-        m = cv2.resize(crop, (self.W, self.H), interpolation=cv2.INTER_AREA)
-        # tighten soft halo a little, keep edges smooth
-        m = np.clip((m - 0.08) / 0.84, 0, 1)
+        out = []
+        for full in (cur, mx):
+            full *= self.xramp[None, :]
+            crop = full[y0:y0 + int(round(CROP_H)), x0:x0 + int(round(CROP_W))]
+            m = cv2.resize(crop, (self.W, self.H), interpolation=cv2.INTER_AREA)
+            out.append(np.clip((m - 0.08) / 0.84, 0, 1))
         if len(self.c) > 6:
             self.c.pop(min(self.c))
-        self.c[n] = m
-        return m
+        self.c[n] = tuple(out)
+        return self.c[n]
 
 FLOW = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 def interp(A, B, t, extras=()):
@@ -520,7 +525,7 @@ def fade_comp_gain(srcf, lum):
     l = lum[min(int(srcf), len(lum) - 1)]
     return float(np.clip(ref / max(l, 1), 1.0, 1.45)) if srcf > 1140 else 1.0
 
-def victory(f, m, t, W, H, big):
+def victory(f, mm, t, W, H, big):
     """f: graded-before frame, m: athlete matte (output space)."""
     t_dim0 = 22.357
     if t < t_dim0:
@@ -533,8 +538,10 @@ def victory(f, m, t, W, H, big):
     hit = max(0.0, 1 - (t - VIC_RAISE_OUT) / 0.30) if t >= VIC_RAISE_OUT else 0.0
     after = t >= VIC_RAISE_OUT
     u = W / 3840
-    # soft matte for compositing; slightly dilated core
-    ms = cv2.GaussianBlur(m, (0, 0), 1.2 * u + 0.5)
+    m, mx = mm
+    # composite matte: current frame, plus a partial weight of the temporal
+    # max so blurred limbs are not cut, without hard ghost shapes
+    ms = cv2.GaussianBlur(np.maximum(m, 0.35 * mx), (0, 0), 1.2 * u + 0.5)
     # background: darken + slight defocus, with a soft light behind the athlete
     small = cv2.resize(f, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     small = cv2.GaussianBlur(small, (0, 0), 2.0)
@@ -635,9 +642,9 @@ def main():
         A = src.get(a)
         if fr > 0:
             B = src.get(b)
-            extras = [(mattes.get(a), mattes.get(b))] if vic else []
+            extras = list(zip(mattes.get(a), mattes.get(b))) if vic else []
             f, ex = interp(A, B, fr, extras)
-            m = ex[0] if vic else None
+            m = (ex[0], ex[1]) if vic else None
         else:
             f = A.copy(); m = mattes.get(a) if vic else None
         sf = a + fr
