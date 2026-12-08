@@ -119,10 +119,10 @@ def main(out):
     n = len(mix); t = np.arange(n) / SR
     fade = np.clip(1 - (t - 25.05) / 0.7, 0, 1); mix *= fade[:, None]
     print('music peak', np.abs(music).max(), 'mix peak in', peak, 'out', np.abs(mix).max())
-    import wave
-    pcm = (np.clip(mix, -1, 1) * 32767).astype('<i2')
-    with wave.open(out, 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
+    # float WAV: no hard clipping of the original's hot peaks
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2',
+                    '-i', '-', '-c:a', 'pcm_f32le', out],
+                   input=mix.astype('<f4').tobytes(), check=True)
 
 if __name__ == '__main__':
     main(sys.argv[1])
