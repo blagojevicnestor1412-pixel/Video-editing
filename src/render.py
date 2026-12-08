@@ -65,6 +65,7 @@ RAMPS = {
     # silhouette accent
     5.489: (0.6, 1.2, 0.15, 0.5),
 }
+INTRO_END = 2.197                 # cut to the ADCC SERBIAN NATIONALS poster
 VIC_RAISE_OUT = beat(59)          # 22.914 : impact, arm at the top
 SEGMENTS = []
 for i in range(len(CUTS) - 1):
@@ -187,21 +188,36 @@ def hline(frame, x0, x1, y, th, opacity=1.0, value=1.0):
 
 # ---------------------------------------------------------- the big title
 class BigTitle:
-    """Full-screen hollow 'U NASTAVKU...' in Anton (the original's face)."""
-    TEXT = 'U NASTAVKU...'
-    def __init__(self, W, H):
+    """Full-screen hollow title in Anton (the original's face).
+
+    Letters land on a quarter-beat stagger from t0; dots (if any) land at
+    dot_times; the whole title cuts out at t_end (if given)."""
+    def __init__(self, W, H, text, t0, dot_times=(), t_end=None, gap=None):
+        # gap=(centre, width) as fractions of W: widen the word space so the
+        # athlete can stand in it without covering letters
         self.W, self.H = W, H
+        self.TEXT = text; self.t0 = t0
+        self.dot_times = list(dot_times); self.t_end = t_end
         target_w = 0.94 * W
         size = 100
         f = ImageFont.truetype(FONT_ANTON, size)
         w = f.getlength(self.TEXT)
+        if gap:
+            w -= f.getlength(' ')
+            target_w -= gap[1] * W
         size = int(size * target_w / w)
         f = ImageFont.truetype(FONT_ANTON, size)
         self.size = size
         stroke = max(2, int(round(W / 3840 * 7)))
         ink = f.getbbox(self.TEXT)               # centre the visible ink
         x = (W - (ink[2] - ink[0])) / 2 - ink[0]
-        bbox = f.getbbox('UNASTVK')
+        space = f.getlength(' ')
+        if gap:
+            w1 = f.getlength(text.split(' ')[0])
+            space = gap[1] * W
+            w2 = f.getlength(text.split(' ')[1])
+            x = (W - (w1 + space + w2)) / 2      # balanced margins
+        bbox = f.getbbox(''.join(c for c in text if c.isalpha()))
         cap_h = bbox[3] - bbox[1]
         # cap block vertically centred a little below middle
         y_top = 0.53 * H - cap_h / 2 - bbox[1]
@@ -224,23 +240,28 @@ class BigTitle:
                 ring = np.clip(oa - inner, 0, 1)
                 self.letters.append(dict(ch=ch, x=x - pad, y=y_top - pad,
                                          fill=fa, ring=ring, idx=len(self.letters)))
-            x += adv
+            x += space if ch == ' ' else adv
         self.cap_top = y_top + bbox[1]; self.cap_h = cap_h
 
     def render(self, t, layer_ring, layer_fill):
         """Accumulate letter alphas into two full-frame float layers."""
-        n = 0
+        if self.t_end is not None and t >= self.t_end:
+            return
+        out = 1.0
+        if self.t_end is not None:
+            out = ease_in_out((self.t_end - t) / 0.08)
+        n_let = 0; n_dot = 0
         for L in self.letters:
-            ch = L['ch']; i = L['idx']
+            ch = L['ch']
             if ch == '.':
-                n_dot = i - 9
-                t0 = beat(62) + n_dot * BEAT / 2      # 24.08, 24.27, 24.46
+                t0 = self.dot_times[min(n_dot, len(self.dot_times) - 1)]; n_dot += 1
             else:
-                t0 = VIC_RAISE_OUT + i * BEAT / 4       # quarter-beat stagger
+                t0 = self.t0 + n_let * BEAT / 4          # quarter-beat stagger
+                n_let += 1
             p = (t - t0) / 0.16
             if p <= 0:
                 continue
-            a = ease_out(p)
+            a = ease_out(p) * out
             sc = 1.0 + 0.08 * (1 - ease_out_expo((t - t0) / 0.35))
             ring, fill = L['ring'], L['fill']
             if abs(sc - 1) > 1e-3:
@@ -259,7 +280,13 @@ class Graphics:
         self.W, self.H = W, H
         self.u = W / 3840.0
         self.tc = TextCache(self.u)
-        self.big = BigTitle(W, H)
+        # finale: athlete's name behind him, from the hit
+        self.big = BigTitle(W, H, 'ANDREJ VELANAC', VIC_RAISE_OUT,
+                            gap=(0.5, 0.19))
+        # opening: the teaser line over the intro, cut on the poster shot
+        self.intro = BigTitle(W, H, 'U NASTAVKU...', beat(0),
+                              dot_times=[beat(2) + BEAT / 2 * i for i in (1, 2, 3)],
+                              t_end=INTRO_END)
         self.th = max(1.0, 3 * self.u)      # hairline
 
     # --- top-left event slate on the walk-out ---------------------------
@@ -388,9 +415,7 @@ class Graphics:
 
     def draw(self, f, t):
         self.slate(f, t)
-        self.engage(f, t)
-        self.arc(f, t)
-        self.cards(f, t)
+
 
 # --------------------------------------------------------------- frames
 class Source:
@@ -596,6 +621,17 @@ def victory(f, mm, t, W, H, big):
         out = out + (1 - out) * 0.08 * hit ** 2
     return out
 
+def intro_title(f, t, title):
+    """Opening hollow title over the intro shots (no athlete to isolate)."""
+    H, W = f.shape
+    ring = np.zeros((H, W), np.float32); fill = np.zeros((H, W), np.float32)
+    title.render(t, ring, fill)
+    # a touch of dimming so the hairline letters read on bright daylight shots
+    dim = 0.22 * ease_out(t / 0.15) * ease_in_out((INTRO_END - t) / 0.08)
+    f = f * (1 - dim)
+    f = f + (1 - f) * fill
+    return f + (0.92 - f) * ring
+
 # ----------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
@@ -653,6 +689,8 @@ def main():
             f = f * g
         if vic:
             f = victory(f, m, t, W, H, gfx.big)
+        if t < INTRO_END:
+            f = intro_title(f, t, gfx.intro)
         f, _ = punch(f, t)
         f = look.apply(f, k)
         gfx.draw(f, t)

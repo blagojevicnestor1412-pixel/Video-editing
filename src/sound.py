@@ -7,7 +7,7 @@ Writes a 48 kHz stereo WAV: original audio + SFX, peak-limited.
 """
 import sys, subprocess, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from render import beat, BEAT, VIC_RAISE_OUT, SRC
+from render import beat, BEAT, VIC_RAISE_OUT, INTRO_END, SRC
 
 SR = 48000
 
@@ -89,14 +89,14 @@ def main(out):
     # victory build + hit
     r = riser(rng, VIC_RAISE_OUT - 22.357); place(sfx, r, 22.357, db(-22))
     place(sfx, impact(rng, 2.2, 64, 30), VIC_RAISE_OUT, db(-13))
-    # title letters: barely-there ticks, dots slightly louder
+    # opening title 'U NASTAVKU...': barely-there ticks, dots slightly louder
     for i in range(9):
-        place(sfx, tick(rng, 2600 + 90 * i), VIC_RAISE_OUT + i * BEAT / 4, db(-38), pan=-0.6 + 0.15 * i)
-    for j in range(3):
-        place(sfx, tick(rng, 1900), beat(62) + j * BEAT / 2, db(-31))
-    # engage-bar steps (very quiet)
-    for s in [beat(31) + BEAT / 2, beat(32), beat(32) + BEAT / 2]:
-        place(sfx, tick(rng, 1500, 0.04), s, db(-40))
+        place(sfx, tick(rng, 2600 + 90 * i), beat(0) + i * BEAT / 4, db(-38), pan=-0.6 + 0.15 * i)
+    for j in (1, 2, 3):
+        place(sfx, tick(rng, 1900), beat(2) + j * BEAT / 2, db(-31))
+    # finale title 'ANDREJ VELANAC'
+    for i in range(13):
+        place(sfx, tick(rng, 2400 + 70 * i), VIC_RAISE_OUT + i * BEAT / 4, db(-38), pan=-0.6 + 0.1 * i)
     mix = music + sfx
     peak = np.abs(mix).max()
     # duck only the SFX where they would push past the original's own peak,
