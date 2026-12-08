@@ -448,9 +448,32 @@ class Mattes:
     X0, X1 = 1100, 3700
     def __init__(self, d, W, H):
         self.d, self.W, self.H = d, W, H; self.c = {}
-        # feather out the referee: keep athlete + the joined raised arms
-        xs = np.arange(SRC_W, dtype=np.float32)
-        self.xramp = np.clip((xs - 1380) / 220, 0, 1)
+        # feather out the referee left of the athlete. The original pushes in
+        # at the end, so the athlete drifts left: the cut line follows his
+        # torso edge per frame instead of sitting at a fixed x.
+        self.xs = np.arange(SRC_W, dtype=np.float32)
+        edges = {}
+        for n in range(1108, 1187):
+            fn = os.path.join(d, f'm{n:05d}.png')
+            if not os.path.exists(fn):
+                continue
+            m = np.asarray(Image.open(fn)) > 128
+            xs = [np.nonzero(m[y])[0] for y in (1100, 1200, 1300)]
+            xs = [c.min() + self.X0 for c in xs if len(c)]
+            if xs:
+                edges[n] = float(min(xs))
+        ks = sorted(edges)
+        raw = np.array([edges[k] for k in ks]) if ks else np.array([1600.0])
+        # robust smoothing: running median then mean (no frame-to-frame jitter)
+        med = np.array([np.median(raw[max(0, i - 3):i + 4]) for i in range(len(raw))])
+        sm = np.array([med[max(0, i - 2):i + 3].mean() for i in range(len(med))])
+        self.edge = dict(zip(ks, sm))
+    def edge_x(self, n):
+        n = int(min(max(n, 1108), 1186))
+        if n in self.edge:
+            return self.edge[n]
+        ks = sorted(self.edge)
+        return self.edge[min(ks, key=lambda k: abs(k - n))] if ks else 1600.0
     def get(self, n):
         n = int(min(max(n, 1108), 1186))
         if n in self.c:
@@ -467,9 +490,11 @@ class Mattes:
                 if nn == n:
                     cur[:, self.X0:self.X1] = m
         x0, y0 = int(round(CROP_X)), int(round(CROP_Y))
+        e = self.edge_x(n)
+        xramp = np.clip((self.xs - (e - 260)) / 200, 0, 1)
         out = []
         for full in (cur, mx):
-            full *= self.xramp[None, :]
+            full *= xramp[None, :]
             crop = full[y0:y0 + int(round(CROP_H)), x0:x0 + int(round(CROP_W))]
             m = cv2.resize(crop, (self.W, self.H), interpolation=cv2.INTER_AREA)
             out.append(np.clip((m - 0.08) / 0.84, 0, 1))
@@ -477,6 +502,9 @@ class Mattes:
             self.c.pop(min(self.c))
         self.c[n] = tuple(out)
         return self.c[n]
+    def rim_line(self, n):
+        """src x where the rim light may start (just left of the torso)."""
+        return self.edge_x(n) - 90
 
 FLOW = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 def interp(A, B, t, extras=()):
@@ -550,7 +578,7 @@ def fade_comp_gain(srcf, lum):
     l = lum[min(int(srcf), len(lum) - 1)]
     return float(np.clip(ref / max(l, 1), 1.0, 1.45)) if srcf > 1140 else 1.0
 
-def victory(f, mm, t, W, H, big):
+def victory(f, mm, t, W, H, big, rim_x=1560.0):
     """f: graded-before frame, m: athlete matte (output space)."""
     t_dim0 = 22.357
     if t < t_dim0:
@@ -609,10 +637,9 @@ def victory(f, mm, t, W, H, big):
             grad = np.clip((yl - victory.yy) / (0.08 * H), 0, 1)
             edge *= grad; glowe *= grad
         # no rim where the referee is feathered out (avoids a straight edge)
-        if not hasattr(victory, 'rimw') or victory.rimw.shape[1] != W:
-            xs = CROP_X + (np.arange(W, dtype=np.float32) + 0.5) * CROP_W / W
-            victory.rimw = np.clip((xs - 1560) / 160, 0, 1)[None, :]
-        edge *= victory.rimw; glowe *= victory.rimw
+        xs = CROP_X + (np.arange(W, dtype=np.float32) + 0.5) * CROP_W / W
+        rimw = np.clip((xs - rim_x) / 160, 0, 1)[None, :]
+        edge *= rimw; glowe *= rimw
         e_op = 0.32 + 0.30 * hit
         out = out + (1 - out) * edge * e_op * k
         out = out + glowe * (0.10 + 0.22 * hit) * k
@@ -688,7 +715,8 @@ def main():
         if g != 1.0:
             f = f * g
         if vic:
-            f = victory(f, m, t, W, H, gfx.big)
+            rim_x = (1 - fr) * mattes.rim_line(a) + fr * mattes.rim_line(b if fr > 0 else a)
+            f = victory(f, m, t, W, H, gfx.big, rim_x)
         if t < INTRO_END:
             f = intro_title(f, t, gfx.intro)
         f, _ = punch(f, t)
