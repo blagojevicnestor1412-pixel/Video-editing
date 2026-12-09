@@ -132,7 +132,7 @@ def typing_segment(tsfx, text, off):
     nf = int(0.02 * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
     return seg, c[off + nkeys - 1] - c[off]
 
-def main(out):
+def main(out, stems=None):
     rng = np.random.default_rng(21)
     music = load_src()
     sfx = np.zeros_like(music)
@@ -183,6 +183,7 @@ def main(out):
     # --- typed captions in the bottom bar: the client's keyboard clip, one
     # character landing on each of its clicks
     tsfx = S.load_title_sfx()
+    sfx_fx = sfx.copy()
     for text, t0, off in TYPED:
         seg, _ = typing_segment(tsfx, text, off)
         seg = S.peak_limit(seg * db(10), db(-9))
@@ -205,11 +206,22 @@ def main(out):
     g = np.minimum(g, np.convolve(g, k, 'same'))
     mix = music + sfx * g[:, None]
     n = len(mix); t = np.arange(n) / SR
-    mix *= np.clip(1 - (t - (DUR - 0.25)) / 0.25, 0, 1)[:, None]
+    tail = np.clip(1 - (t - (DUR - 0.25)) / 0.25, 0, 1)[:, None]
+    mix *= tail
+    if stems:
+        # editable stems for the Premiere package; they sum to the mix
+        fx = sfx_fx * np.clip(1 - (te - END_T) / 0.06, 0, 1)[:, None]
+        typ = sfx - fx
+        os.makedirs(stems, exist_ok=True)
+        for name, x in (('A1_music.wav', music * tail), ('A2_sfx.wav', fx * g[:, None] * tail),
+                        ('A3_typing.wav', typ * g[:, None] * tail)):
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2',
+                            '-i', '-', '-c:a', 'pcm_f32le', os.path.join(stems, name)],
+                           input=x.astype('<f4').tobytes(), check=True)
     print('mix peak', np.abs(mix).max())
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2',
                     '-i', '-', '-c:a', 'pcm_f32le', out],
                    input=mix.astype('<f4').tobytes(), check=True)
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)

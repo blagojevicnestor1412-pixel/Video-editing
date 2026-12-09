@@ -654,8 +654,10 @@ def fill_soft_edges(m, y0, y1, maxw):
     return m
 
 
-def victory(f, mm, t, W, H, big, rim_x=1560.0):
-    """f: graded-before frame, m: athlete matte (output space)."""
+def victory(f, mm, t, W, H, big, rim_x=1560.0, sink=None):
+    """f: graded-before frame, m: athlete matte (output space).
+    sink: dict that receives the name layer (ring, fill, athlete matte)
+    instead of drawing it, for exporting it as its own layer."""
     t_dim0 = 22.357
     if t < t_dim0:
         return f
@@ -701,8 +703,11 @@ def victory(f, mm, t, W, H, big, rim_x=1560.0):
     if after:
         ring = np.zeros((H, W), np.float32); fill = np.zeros((H, W), np.float32)
         big.render(t, ring, fill)
-        out = out + (1 - out) * fill
-        out = out + (0.92 - out) * ring
+        if sink is not None:
+            sink.update(ring=ring, fill=fill, ms=ms)
+        else:
+            out = out + (1 - out) * fill
+            out = out + (0.92 - out) * ring
     # athlete in front (keeps his own exposure, tiny lift)
     ath = f * (1.0 + 0.05 * k) + 0.05 * hit * f
     out = out * (1 - ms) + ath * ms

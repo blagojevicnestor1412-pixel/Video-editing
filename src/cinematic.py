@@ -441,6 +441,107 @@ def bars_h(t, full):
         return full
     return full * (1 - ease_out_expo((t - DROP) / 0.22))
 
+# ----------------------------------------------------- editable layers
+class Layers:
+    """Export for an NLE: footage per timeline clip (graded, effects baked)
+    and every graphic as its own alpha clip. Alpha is recovered exactly by
+    drawing each graphic over black and over white."""
+    def __init__(self, d, W, H, ty, look):
+        import json
+        self.d, self.W, self.H, self.ty, self.look = d, W, H, ty, look
+        os.makedirs(os.path.join(d, 'media'), exist_ok=True)
+        self.open = {}; self.items = []; self.json = json
+        cap = ty.caption
+        typed = [(text, t0, off, side, t1) for (text, t0, off), side, t1 in
+                 zip(CS.TYPED, ('right', 'left'), (b(14) - 0.12, b(23) - 0.1))]
+        def tcap(i):
+            text, t0, off, side, t1 = typed[i]
+            return (t0 - 0.01, t1 + 0.4,
+                    lambda C, t: cap(C, text, t, t0, t1, side, typed=CS.char_times(text, t0, off)))
+        self.gfx = [
+            ('V3', 'letterbox', b(4), DROP + 0.25, self.bars),
+            ('V4', 'caption_BEOGRAD', b(6) + 0.14, b(9) + 0.25,
+             lambda C, t: cap(C, 'BEOGRAD', t, b(6) + 0.15, b(9) - 0.15, 'left')),
+            ('V5', 'caption_ADCC_SERBIAN_NATIONALS_2026', *tcap(0)),
+            ('V5', 'caption_ANDREJ_VELANAC', *tcap(1)),
+            ('V4', 'caption_NO-GI_60KG', b(17) + 0.04, b(23) + 0.3,
+             lambda C, t: cap(C, 'NO-GI  /  -60 KG', t, b(17) + 0.05, b(23) - 0.1, 'right')),
+            ('V6', 'end_card', END_T, DUR + 1, lambda C, t: end_card(C, t, ty)),
+        ]
+
+    def bars(self, C, t):
+        bi = int(round(bars_h(t, self.ty.bar)))
+        if bi > 0:
+            C[:bi] = 0; C[self.H - bi:] = 0
+
+    def _w(self, name, track, k, alpha):
+        if name not in self.open:
+            ext = 'mov' if alpha else 'mp4'
+            fn = f'{track}_{len(self.items):02d}_{name}.{ext}'
+            cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba' if alpha else 'rgb24',
+                   '-s', f'{self.W}x{self.H}', '-r', str(FPS), '-i', '-']
+            if alpha:
+                cmd += ['-c:v', 'qtrle', '-pix_fmt', 'argb']
+            else:
+                cmd += ['-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-g', '25', '-pix_fmt', 'yuv420p',
+                        '-profile:v', 'high', '-color_primaries', 'bt709', '-color_trc', 'bt709',
+                        '-colorspace', 'bt709', '-movflags', '+faststart']
+            cmd += [os.path.join(self.d, 'media', fn)]
+            it = dict(name=name, track=track, file=fn, start=k, frames=0)
+            self.items.append(it)
+            self.open[name] = (subprocess.Popen(cmd, stdin=subprocess.PIPE), it)
+        p, it = self.open[name]
+        it['frames'] += 1
+        return p
+
+    def _close(self, name):
+        p, _ = self.open.pop(name)
+        p.stdin.close(); p.wait()
+
+    def frame(self, k, t, c, rgb, sink, key):
+        o0, o1, kind, prm = c
+        seg = f'clip_{CLIPS.index(c):02d}'
+        for n in [n for n in self.open if n.startswith('clip_') and n != seg]:
+            self._close(n)
+        if kind not in ('black', 'end'):
+            name = f'{seg}'
+            o = (np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8)
+            self._w(name, 'V1', k, False).stdin.write(o.tobytes())
+        # the name behind the athlete (victory), pre-occluded by his matte
+        if sink and 'ring' in sink:
+            ring, fill, ms = sink['ring'], sink['fill'], sink['ms']
+            cb = fill + (0.92 - fill) * ring
+            cw = 1 + (0.92 - 1) * ring
+            a = np.clip(1 - (cw - cb), 0, 1)
+            g = np.where(a > 1e-4, cb / np.maximum(a, 1e-4), 0)
+            col = self.look.to_rgb(self.look.tone(g, key))
+            self._rgba('V2', 'title_ANDREJ_VELANAC', k, col, a * (1 - ms))
+        elif 'title_ANDREJ_VELANAC' in self.open and t >= END_T:
+            self._close('title_ANDREJ_VELANAC')
+        for track, name, ta, tb, fn in self.gfx:
+            if ta <= t < tb:
+                cb = np.zeros((self.H, self.W, 3), np.float32); fn(cb, t)
+                cw = np.ones((self.H, self.W, 3), np.float32); fn(cw, t)
+                a = np.clip(1 - (cw - cb).mean(-1), 0, 1)
+                col = cb / np.maximum(a, 1e-4)[..., None]
+                self._rgba(track, name, k, col, a)
+            elif name in self.open:
+                self._close(name)
+
+    def _rgba(self, track, name, k, col, a):
+        o = np.empty((self.H, self.W, 4), np.uint8)
+        o[..., :3] = (np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8)
+        o[..., 3] = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+        o[..., :3][o[..., 3] == 0] = 0
+        self._w(name, track, k, True).stdin.write(o.tobytes())
+
+    def close(self):
+        for n in list(self.open):
+            self._close(n)
+        with open(os.path.join(self.d, 'layers.json'), 'w') as fh:
+            self.json.dump(dict(fps=FPS, width=self.W, height=self.H, frames=int(round(DUR * FPS)),
+                                items=self.items), fh, indent=1)
+
 # ------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
@@ -454,6 +555,7 @@ def main():
     ap.add_argument('--frames', default=None)
     ap.add_argument('--mattes', default=f'{SCR}/mattes')
     ap.add_argument('--mattes60', default=f'{SCR}/mattes60')
+    ap.add_argument('--layers', default=None, help='export editable layers to this folder')
     args = ap.parse_args()
 
     W = args.width; H = int(round(W * 9 / 16 / 2)) * 2
@@ -465,7 +567,8 @@ def main():
     if args.frames:
         dump = {int(round(float(x) * FPS)) for x in args.frames.split(',')}
     enc = None
-    if not args.frames:
+    lay = Layers(args.layers, W, H, ty, look) if args.layers else None
+    if not args.frames and not lay:
         cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
         if args.audio:
@@ -543,7 +646,8 @@ def main():
             matte = tuple(camera(mm, sc, 0, 0, W, H)[0] for mm in matte)
         # victory comp works in gray and draws the name itself
         if kind == 'vic':
-            f = R.victory(f, matte, t, W, H, ty.big, vm.rim_line(int(src_pos(c, u))))
+            sink = {} if lay else None
+            f = R.victory(f, matte, t, W, H, ty.big, vm.rim_line(int(src_pos(c, u))), sink=sink)
         # grade
         if kind not in ('black', 'end'):
             f = look.tone(f, key)
@@ -570,6 +674,11 @@ def main():
         # global flashes (exposure)
         if fl > 0 and kind not in ('black',):
             rgb += (1.0 - rgb) * (fl * 0.45)
+        if lay:
+            lay.frame(k, t, c, rgb, sink if kind == 'vic' else None, key)
+            if k % 50 == 0:
+                print(f'frame {k} t={t:.2f} {kind}', flush=True)
+            continue
         # letterbox
         bh = bars_h(t, ty.bar)
         if t >= END_T:
@@ -596,6 +705,8 @@ def main():
             print(f'frame {k} t={t:.2f} {kind}', flush=True)
     if enc:
         enc.stdin.close(); enc.wait()
+    if lay:
+        lay.close()
 
 def end_card(rgb, t, ty):
     u = ty.u; W, H = ty.W, ty.H
@@ -611,7 +722,8 @@ def end_card(rgb, t, ty):
     comp(rgb, a, (W - w) / 2, H / 2 - h + 8 * u, (0.94, 0.93, 0.91), p * out)
     lw = 760 * u * ease_out_expo((t - t0) / 0.6)
     y = H / 2 + 40 * u
-    rgb[int(y):int(y + max(1, 2 * u)), int(W / 2 - lw / 2):int(W / 2 + lw / 2)] = 0.85 * out
+    ln = rgb[int(y):int(y + max(1, 2 * u)), int(W / 2 - lw / 2):int(W / 2 + lw / 2)]
+    ln += (0.85 - ln) * out
     a2, pad2, _ = ty.tc.get('2026', FONT_MONO, 48 * u, 0.6)
     p2 = ease_out((t - t0 - 0.25) / 0.5)
     comp(rgb, a2, (W - a2.shape[1]) / 2, y + 44 * u, (0.75, 0.75, 0.75), p2 * out * 0.9)
