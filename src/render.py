@@ -312,7 +312,7 @@ class Graphics:
         p_in = ease_out((t - tt) / 0.30)
         p = min(p_in, ttl_out)
         if p > 0:
-            a, pad, asc = self.tc.get('ADCC SERBIAN NATIONALS', FONT_OSWALD, 92 * u, 0.06)
+            a, pad, asc = self.tc.get('ADCC SERBIAN NATIONALS  -60KG', FONT_OSWALD, 92 * u, 0.06)
             dy = (1 - p) * 60 * u
             # clip to area above the line (mask reveal)
             h = a.shape[0]
@@ -484,6 +484,21 @@ class Mattes:
         med = np.array([np.median(raw[max(0, i - 3):i + 4]) for i in range(len(raw))])
         sm = np.array([med[max(0, i - 2):i + 3].mean() for i in range(len(med))])
         self.edge = dict(zip(ks, sm))
+        # title band rows (source space): per row, the body's left silhouette
+        # in each frame, with single-frame dropouts (edge jumping right of both neighbours)
+        # clamped back. The matte
+        # model drops the torso side in single frames; the clamped edge is
+        # used to fill those dropouts so the title never shows through him.
+        self.r0 = int(CROP_Y + 0.33 * CROP_H); self.r1 = int(CROP_Y + 0.75 * CROP_H)
+        raw_l = {}
+        for n in ks:
+            m = np.asarray(Image.open(os.path.join(d, f'm{n:05d}.png')))[self.r0:self.r1] > 38
+            anyx = m.any(1)
+            raw_l[n] = np.where(anyx, m.argmax(1), 10 ** 6).astype(np.int64)
+        self.left = {}
+        for n in ks:
+            nb = [raw_l[k] for k in (n - 1, n + 1) if k in raw_l]
+            self.left[n] = np.minimum(raw_l[n], np.max(np.stack(nb), 0)) if nb else raw_l[n]
     def edge_x(self, n):
         n = int(min(max(n, 1108), 1186))
         if n in self.edge:
@@ -505,6 +520,14 @@ class Mattes:
                 np.maximum(mx[:, self.X0:self.X1], m, out=mx[:, self.X0:self.X1])
                 if nn == n:
                     cur[:, self.X0:self.X1] = m
+                    if n in self.left:
+                        sub = cur[self.r0:self.r1, self.X0:self.X1]
+                        L = self.left[n]; S = (sub > 0.85).argmax(1)
+                        has = (sub > 0.85).any(1)
+                        for r in np.nonzero(has & (L < 10 ** 5))[0]:
+                            l = int(L[r]); s0 = int(S[r])
+                            if 0 < s0 - l <= 320:
+                                sub[r, l:s0] = np.maximum(sub[r, l:s0], 0.97)
         x0, y0 = int(round(CROP_X)), int(round(CROP_Y))
         e = self.edge_x(n)
         # before the hit the referee's torso is in the matte: cut it just left
@@ -599,6 +622,27 @@ def fade_comp_gain(srcf, lum):
     l = lum[min(int(srcf), len(lum) - 1)]
     return float(np.clip(ref / max(l, 1), 1.0, 1.45)) if srcf > 1140 else 1.0
 
+def fill_soft_edges(m, y0, y1, maxw):
+    """In rows y0:y1, make the half-detected bands at the body's left and
+    right silhouette solid: the matte model sometimes returns 0.3-0.7 alpha
+    over the torso's side for a few frames, which let the title show through."""
+    band = m[y0:y1]
+    W = band.shape[1]
+    lo = band > 0.15; hi = band > 0.85
+    xs = np.arange(W)
+    for r in range(band.shape[0]):
+        lr, hr = lo[r], hi[r]
+        if not hr.any():
+            continue
+        l = int(np.argmax(lr)); s0 = int(np.argmax(hr))
+        if 0 < s0 - l <= maxw:
+            band[r, l:s0] = np.maximum(band[r, l:s0], 0.97)
+        rr = W - 1 - int(np.argmax(lr[::-1])); s1 = W - 1 - int(np.argmax(hr[::-1]))
+        if 0 < rr - s1 <= maxw:
+            band[r, s1 + 1:rr + 1] = np.maximum(band[r, s1 + 1:rr + 1], 0.97)
+    return m
+
+
 def victory(f, mm, t, W, H, big, rim_x=1560.0):
     """f: graded-before frame, m: athlete matte (output space)."""
     t_dim0 = 22.357
@@ -613,6 +657,10 @@ def victory(f, mm, t, W, H, big, rim_x=1560.0):
     after = t >= VIC_RAISE_OUT
     u = W / 3840
     m, mx = mm
+    if after:
+        pad = int(0.04 * H)
+        y0 = max(0, int(big.cap_top) - pad); y1 = min(H, int(big.cap_top + big.cap_h) + pad)
+        m = fill_soft_edges(m.copy(), y0, y1, int(0.06 * W))
     # composite matte: current frame, plus a partial weight of the temporal
     # max so blurred limbs are not cut, without hard ghost shapes
     # the temporal max only helps while limbs are blurred (raise + swing);
@@ -754,6 +802,8 @@ def main():
         if t < 0.06:
             f *= ease_out(t / 0.06)
         o = (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
+        if k in dump and m is not None and os.environ.get('DBG_MATTE'):
+            Image.fromarray((np.clip(m[0], 0, 1) * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(args.out) or '.', f'matte_{t:06.2f}.png'))
         if k in dump:
             Image.fromarray(o).save(os.path.join(os.path.dirname(args.out) or '.', f'frame_{t:06.2f}.png'))
         if enc:
