@@ -204,7 +204,7 @@ class BigTitle:
         w = f.getlength(self.TEXT)
         if gap:
             w -= f.getlength(' ')
-            target_w -= gap[1] * W
+            target_w = 0.89 * W - gap[1] * W
         size = int(size * target_w / w)
         f = ImageFont.truetype(FONT_ANTON, size)
         self.size = size
@@ -216,7 +216,7 @@ class BigTitle:
             w1 = f.getlength(text.split(' ')[0])
             space = gap[1] * W
             w2 = f.getlength(text.split(' ')[1])
-            x = (W - (w1 + space + w2)) / 2      # balanced margins
+            x = (W - (w1 + space + w2)) / 2 + (gap[0] - 0.5) * W  # balanced margins, shifted
         bbox = f.getbbox(''.join(c for c in text if c.isalpha()))
         cap_h = bbox[3] - bbox[1]
         # cap block vertically centred a little below middle
@@ -282,7 +282,7 @@ class Graphics:
         self.tc = TextCache(self.u)
         # finale: athlete's name behind him, from the hit
         self.big = BigTitle(W, H, 'ANDREJ VELANAC', VIC_RAISE_OUT,
-                            gap=(0.5, 0.19))
+                            gap=(0.528, 0.165))
         # opening: the teaser line over the intro, cut on the poster shot
         self.intro = BigTitle(W, H, 'U NASTAVKU...', beat(0),
                               dot_times=[beat(2) + BEAT / 2 * i for i in (1, 2, 3)],
@@ -294,7 +294,8 @@ class Graphics:
         a0, a1 = 6.650, 9.729
         if not (a0 <= t <= a1 + 0.3):
             return
-        u = self.u; x = 160 * u; y = 300 * u
+        u = self.u * 1.6          # whole slate scaled up 1.6x
+        x = 160 * self.u; y = 420 * self.u
         def ease_in(v):
             v = clamp01(v); return v ** 3
         # exits mirror the entrances, in reverse order, landing on the cut:
@@ -305,7 +306,7 @@ class Graphics:
         # line grows on the first beat (and shrinks back the same way)
         lp = min(ease_out_expo((t - a0) / 0.35), ln_out)
         if lp > 0.001:
-            hline(f, x, x + 720 * u * lp, y, self.th, 0.9)
+            hline(f, x, x + 720 * u * lp, y, self.th * 1.6, 0.9)
         # title slides up out of the line on the next beat
         tt = beat(17)          # 6.650 -> 7.03
         p_in = ease_out((t - tt) / 0.30)
@@ -614,7 +615,11 @@ def victory(f, mm, t, W, H, big, rim_x=1560.0):
     m, mx = mm
     # composite matte: current frame, plus a partial weight of the temporal
     # max so blurred limbs are not cut, without hard ghost shapes
-    ms = cv2.GaussianBlur(np.maximum(m, 0.35 * mx), (0, 0), 1.2 * u + 0.5)
+    # the temporal max only helps while limbs are blurred (raise + swing);
+    # once he holds the pose it is retired so edges stay crisp and stable
+    w_mx = 0.35 * (1 - ease_in_out((t - 23.75) / 0.35))
+    ms = cv2.GaussianBlur(np.maximum(m, w_mx * mx) if w_mx > 0.005 else m,
+                          (0, 0), 1.2 * u + 0.5)
     # background: darken + slight defocus, with a soft light behind the athlete
     small = cv2.resize(f, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     small = cv2.GaussianBlur(small, (0, 0), 2.0)
