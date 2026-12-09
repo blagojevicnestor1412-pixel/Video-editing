@@ -21,6 +21,7 @@ import cv2
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render as R
+import cinematic_sound as CS
 from render import (beat, BEAT, FPS, SRC, CROP_W, CROP_H, CROP_X, CROP_Y, SRC_W, SRC_H,
                     clamp01, ease_out, ease_in_out, ease_out_expo, TextCache, BigTitle,
                     FONT_ANTON, FONT_OSWALD, FONT_MONO, VIC_RAISE_OUT, interp, Mattes)
@@ -56,9 +57,16 @@ class Store:
     def raw(self, i):
         i = int(min(max(i, 0), self.n - 1))
         return self.mm[i].astype(np.float32) / 255.0
-    def at(self, s, extras=None):
+    def at(self, s, extras=None, hi=None, snap=False):
         """Frame at fractional source frame position s (flow-interpolated
-        between unique frames). extras(i) -> list of planes warped alike."""
+        between unique frames). extras(i) -> list of planes warped alike.
+        hi: last frame of the shot (never read or blend across a cut).
+        snap: nearest frame, no in-betweens (for the original's strobe)."""
+        if hi is not None:
+            s = min(s, hi)
+        if snap:
+            i = int(round(s)) if hi is None else min(int(round(s)), hi)
+            return self.raw(i), (extras(i) if extras else None)
         U = self.U
         j = int(np.searchsorted(U, s, side='right')) - 1
         j = min(max(j, 0), len(U) - 1)
@@ -66,6 +74,8 @@ class Store:
         if j + 1 >= len(U):
             return self.raw(a), (extras(a) if extras else None)
         b = U[j + 1]
+        if hi is not None and b > hi:
+            return self.raw(a), (extras(a) if extras else None)
         fr = float((s - a) / (b - a))
         if fr < 0.1 or b - a > 6:      # long hold = a real freeze in the source
             return self.raw(a), (extras(a) if extras else None)
@@ -90,9 +100,9 @@ def b(n):
 CLIPS = [
     (0.0, b(0), 'black', {}),
     # cold open: the scramble, slow, then frozen
-    (b(0), b(3), 'shot', dict(src=(12.74, 13.08), cam=(1.10, 1.16, 0.0, 0.0), grade='cold')),
-    (b(3), b(4), 'freeze', dict(src=13.08, cam=(1.16, 1.19, 0.0, 0.0), grade='cold')),
-    (b(4), b(6), 'rewind', dict(src=(13.08, 0.02), cam=(1.19, 1.04, 0.0, 0.0), grade='cold')),
+    (b(0), b(3), 'shot', dict(src=(22.26, 22.62), cam=(1.03, 1.07, 0.0, 0.013), grade='cold')),
+    (b(3), b(4), 'freeze', dict(src=22.62, cam=(1.07, 1.09, 0.0, 0.013), grade='cold')),
+    (b(4), b(6), 'rewind', dict(src=(22.62, 0.02), cam=(1.09, 1.04, 0.0, 0.0), grade='cold')),
     # arrival
     (b(6), b(8), 'shot', dict(src=(0.02, 0.30), cam=(1.04, 1.08, 0.0, -0.01), grade='air')),
     (b(8), b(9), 'shot', dict(src=(1.70, 2.10), cam=(1.03, 1.06, 0.01, 0.0), grade='air')),
@@ -100,12 +110,12 @@ CLIPS = [
     (b(11), b(13), 'shot', dict(src=(3.30, 4.10), cam=(1.02, 1.06, 0.0, 0.0), grade='air')),
     (b(13), b(14), 'shot', dict(src=(4.62, 5.02), cam=(1.04, 1.06, 0.0, 0.0), grade='air')),
     # walk-out
-    (b(14), b(17), 'shot', dict(src=(5.70, 6.70), cam=(1.0, 1.06, 0.0, 0.0), grade='rig', lights=1.0)),
+    (b(14), b(17), 'shot', dict(src=(5.44, 6.68), cam=(1.0, 1.06, 0.0, 0.0), grade='rig', lights=1.0, snap=(272, 300), soften_white=True)),
     (b(17), b(19), 'shot', dict(src=(6.70, 7.44), cam=(1.02, 1.07, 0.0, 0.0), grade='rig', lights=0.6, ev=1.45)),
     (b(19), b(21), 'shot', dict(src=(7.70, 8.22), cam=(1.00, 1.05, -0.01, 0.0), grade='rig', lights=1.0)),
     (b(21), b(23), 'shot', dict(src=(8.24, 8.86), cam=(1.02, 1.06, 0.0, 0.0), grade='rig', lights=0.5)),
     (b(23), b(25), 'shot', dict(src=(8.90, 9.94), cam=(1.04, 1.12, 0.0, -0.01), grade='rig', lights=0.3)),
-    (b(25), b(28), 'shot', dict(src=(9.96, 10.34), cam=(1.0, 1.06, 0.0, 0.0), grade='rig', lights=0.3, sixty=True)),
+    (b(25), b(28), 'shot', dict(src=(9.96, 10.34), cam=(1.0, 1.06, 0.0, 0.0), grade='rig', lights=0.3)),
     # build
     (b(28), b(31), 'shot', dict(src=(10.98, 12.06), cam=(1.04, 1.08, 0.0, 0.0), grade='rig', lights=0.4)),
     (b(31), b(32), 'shot', dict(src=(12.10, 12.40), ramp=(1.0, 0.5, 0.2, 1.0), cam=(1.05, 1.12, 0.0, 0.0), grade='rig')),
@@ -126,6 +136,16 @@ CLIPS = [
     (VIC_RAISE_OUT, END_T, 'vic', dict(src=(22.60, 23.40), ramp=(0.6, 0.42, 0.0, 0.4), grade='fight')),
     (END_T, DUR + 0.1, 'end', {}),
 ]
+
+# first frame of every shot in the source (detected hard cuts)
+CUTF = [15, 38, 62, 84, 109, 137, 210, 227, 272, 335, 385, 412, 444, 498, 549, 604, 635,
+        709, 748, 862, 921, 975, 1021, 1046, 1085]
+
+def shot_hi(s0):
+    """Last source frame of the shot that contains source time s0."""
+    f = s0 * FPS + 0.5
+    nxt = [c for c in CUTF if c > f]
+    return (nxt[0] - 1) if nxt else int(R.DUR * FPS) - 1
 
 def clip_at(t):
     for c in CLIPS:
@@ -275,8 +295,9 @@ class Type:
         self.big = BigTitle(W, H, 'ANDREJ VELANAC', VIC_RAISE_OUT, gap=(0.528, 0.165))
 
     # small caption in a letterbox bar: characters resolve left to right
-    def caption(self, rgb, text, t, t0, t1, side='left', bar='bottom', size=56, track=0.28, op=0.95):
-        if not (t0 <= t < t1 + 0.4):
+    def caption(self, rgb, text, t, t0, t1, side='left', bar='bottom', size=56, track=0.28, op=0.95,
+                typed=None):
+        if not (t0 - 0.01 <= t < t1 + 0.4):
             return
         u = self.u
         a, pad, asc = self.tc.get(text, FONT_MONO, size * u, track)
@@ -286,12 +307,26 @@ class Type:
         yc = (self.H - self.bar / 2) if bar == 'bottom' else self.bar / 2
         y = yc - h / 2
         # reveal mask: left-to-right wipe in, right-to-left wipe out
-        pin = ease_out((t - t0) / 0.45)
+        pin = ease_out((t - t0) / 0.45) if typed is None else 1.0
         pout = 1 - ease_in((t - t1) / 0.35)
         vis = min(pin, pout)
         if vis <= 0:
             return
-        cols = np.clip((np.linspace(0, 1, w)[None, :] * -1 + vis * 1.15) / 0.15, 0, 1).astype(np.float32)
+        if typed is not None:
+            # typewriter: characters land on the keyboard clicks (mono font,
+            # so every character has the same advance)
+            from PIL import ImageFont
+            fnt = ImageFont.truetype(FONT_MONO, max(4, int(round(size * u))))
+            adv = fnt.getlength('M') + track * size * u
+            k = sum(1 for tt in typed if tt <= t + 1e-6)
+            if k == 0:
+                return
+            xc = pad + k * adv - track * size * u * 0.5
+            cols = (np.arange(w)[None, :] < xc).astype(np.float32)
+            if t >= t1:
+                cols *= np.clip((np.linspace(0, 1, w)[None, :] * -1 + pout * 1.15) / 0.15, 0, 1)
+        else:
+            cols = np.clip((np.linspace(0, 1, w)[None, :] * -1 + vis * 1.15) / 0.15, 0, 1).astype(np.float32)
         comp(rgb, a * cols, x - pad, y, (0.93, 0.92, 0.90), op)
 
     def sixty(self, rgb, t, t0, matte):
@@ -349,6 +384,24 @@ class Matte60:
         self.c = {n: m}
         return m
 
+def soften_white(f, W):
+    """The strobe's pure-white silhouette: feather its edge, take it off
+    paper-white and let a little of the blur show (looks less like a cut-out)."""
+    m8 = (f > 0.93).astype(np.uint8)
+    if m8.mean() < 0.01:
+        return f
+    # only the figure (one big region), never the rig lamps
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m8, 8)
+    big = [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > 0.005 * f.size]
+    if not big:
+        return f
+    m = np.isin(lab, big).astype(np.float32)
+    u = W / 3840
+    sm = cv2.GaussianBlur(m, (0, 0), 14 * u + 1)
+    blur = cv2.GaussianBlur(f, (0, 0), 22 * u + 1)
+    soft = blur * 0.84
+    return f * (1 - sm) + soft * sm
+
 # ----------------------------------------------------------------- camera
 def camera(f, scale, dx, dy, W, H, extra=None):
     if abs(scale - 1) < 1e-4 and abs(dx) < 1e-4 and abs(dy) < 1e-4:
@@ -367,7 +420,7 @@ def punch_scale(t):
             s += amt * (1 - ease_out((t - h) / 0.5))
     return s
 
-FLASH = [(b(0), 0.9, 0.25), (b(3), 0.6, 0.12), (b(14), 0.35, 0.35), (DROP, 0.55, 0.22),
+FLASH = [(b(0), 0.9, 0.25), (b(3), 0.6, 0.12), (DROP, 0.55, 0.22),
          (b(43), 0.35, 0.10), (b(53), 0.25, 0.10)]
 def flash_amt(t):
     a = 0.0
@@ -377,7 +430,13 @@ def flash_amt(t):
     return a
 
 def bars_h(t, full):
-    """Letterbox bar height: 2.39:1 until the drop, then snap open."""
+    """Letterbox bar height: the flash-forward is full frame (the fight's
+    world), bars close in while the day rewinds, 2.39:1 until the drop,
+    then snap open."""
+    if t < b(4):
+        return 0.0
+    if t < b(6):
+        return full * ease_in_out((t - b(4)) / (b(6) - b(4)))
     if t < DROP:
         return full
     return full * (1 - ease_out_expo((t - DROP) / 0.22))
@@ -449,11 +508,13 @@ def main():
                 if g != 1.0:
                     fr = fr * g
                 f = fr
-            elif p.get('sixty'):
-                f, ex = store.at(s, extras=lambda i: [m60.get(i)])
-                matte = ex[0]
             else:
-                f, _ = store.at(s)
+                hi = shot_hi(p['src'][0])
+                sn = p.get('snap')
+                snap = bool(sn) and sn[0] <= s <= sn[1]
+                f, _ = store.at(s, hi=hi, snap=snap)
+                if p.get('soften_white'):
+                    f = soften_white(f, W)
         if p.get('ev'):
             f = f * p['ev']
         if kind == 'freeze':
@@ -497,6 +558,10 @@ def main():
                 rgb[..., 0] = np.roll(rgb[..., 0], sh, axis=1)
                 rgb[..., 2] = np.roll(rgb[..., 2], -sh, axis=1)
             rgb *= 1 + 0.25 * spd * (0.5 + 0.5 * math.sin(k * 1.7))
+        if p.get('soften_white'):
+            # the original's white silhouette frames: keep the rig lights from
+            # turning the whole figure into glare
+            lt *= float(np.clip(1 - (f > 0.9).mean() * 25, 0.15, 1))
         if lt > 0 or fl > 0:
             rgb = lights.apply(rgb, f, t, lt, fl if kind != 'vic' else 0.0)
         if p.get('sixty'):
@@ -514,8 +579,8 @@ def main():
             rgb[:bi] = 0; rgb[H - bi:] = 0
         # captions inside the bars
         ty.caption(rgb, 'BEOGRAD', t, b(6) + 0.15, b(9) - 0.15, 'left')
-        ty.caption(rgb, 'ADCC SERBIAN NATIONALS 2026', t, b(9) + 0.1, b(13) + 0.1, 'right')
-        ty.caption(rgb, 'ANDREJ VELANAC', t, b(14) + 0.25, b(23) - 0.1, 'left')
+        for (text, t0, off), side, t1 in zip(CS.TYPED, ('right', 'left'), (b(14) - 0.12, b(23) - 0.1)):
+            ty.caption(rgb, text, t, t0, t1, side, typed=CS.char_times(text, t0, off))
         ty.caption(rgb, 'NO-GI  /  -60 KG', t, b(17) + 0.05, b(23) - 0.1, 'right')
         if t >= END_T:
             end_card(rgb, t, ty)

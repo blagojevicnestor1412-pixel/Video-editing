@@ -94,6 +94,44 @@ def rewind(music, rng, t0, t1):
     seg += air[:, None]
     return seg / np.abs(seg).max()
 
+# typed captions: (text, time the first character lands, click offset into the clip)
+TYPED = [('ADCC SERBIAN NATIONALS 2026', b(8) + 0.10, 0),
+         ('ANDREJ VELANAC', b(14) + 0.30, 30)]
+PRE = 0.012            # clip starts this long before its first click
+
+_clicks = None
+def clicks():
+    """Onset times of the keyboard clicks in source/title_sfx.wav."""
+    global _clicks
+    if _clicks is None:
+        import librosa
+        x = S.load_title_sfx().mean(1).astype(np.float32)
+        _clicks = librosa.onset.onset_detect(y=x, sr=SR, units='time', hop_length=256, delta=0.05)
+    return _clicks
+
+def char_times(text, t0, off):
+    """Output time each character of `text` appears (spaces ride with the next key)."""
+    c = clicks()
+    out, k = [], 0
+    for ch in text:
+        out.append(t0 + c[off + k] - c[off])
+        if ch != ' ':
+            k += 1
+    # a space appears with the character after it
+    for i in range(len(text) - 2, -1, -1):
+        if text[i] == ' ':
+            out[i] = out[i + 1]
+    return out
+
+def typing_segment(tsfx, text, off):
+    c = clicks()
+    nkeys = sum(ch != ' ' for ch in text)
+    a = int((c[off] - PRE) * SR)
+    e = int((c[off + nkeys - 1] + 0.07) * SR)
+    seg = tsfx[a:e].copy()
+    nf = int(0.02 * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
+    return seg, c[off + nkeys - 1] - c[off]
+
 def main(out):
     rng = np.random.default_rng(21)
     music = load_src()
@@ -119,15 +157,12 @@ def main(out):
     place(sfx, whoosh(rng, 0.4), b(8) - 0.2, db(-34), pan=-0.3)
     place(sfx, whoosh(rng, 0.4), b(9) - 0.2, db(-34), pan=0.3)
     place(sfx, whoosh(rng, 0.4), b(11) - 0.2, db(-35), pan=-0.1)
-    place(sfx, reverse_swell(rng, 0.9), b(14) - 0.9, db(-17))
     # --- walk-out hit and tension
-    place_st(sfx, verb(impact(rng, 2.0, 70, 30), hall, 0.5), b(14), db(-11))
     hb_times = [b(n) for n in range(16, 32, 2)] + [b(31), b(31) + BEAT / 2, b(32), b(32) + BEAT / 2]
     for i, ht in enumerate(hb_times):
         place(sfx, heartbeat(rng), ht, db(-21 + 0.8 * i))
     place(sfx, drone(rng, b(32) - b(15), 36, 44), b(15), db(-26))
     place_st(sfx, verb(whoosh2(rng, 0.5, 0.6), room, 0.25), b(19) - 0.3, db(-30), pan=-0.2)
-    place_st(sfx, verb(metal_stamp(rng), hall, 0.35), b(26), db(-13))
     place(sfx, riser(rng, b(32) - b(28)), b(28), db(-27))
     # black beat: inhale into the drop
     place(sfx, reverse_swell(rng, BEAT), DROP - BEAT, db(-13))
@@ -145,10 +180,17 @@ def main(out):
     for i in range(13):
         place_st(sfx, verb(stamp(rng), room, 0.25), VIC_RAISE_OUT + 0.02 + i * BEAT / 4,
                  db(-33 + 0.3 * i), pan=-0.5 + 0.08 * i)
-    # --- end card: one boom on black, long tail
-    place_st(sfx, verb(impact(rng, 2.5, 55, 26), hall, 0.7), END_T + 0.02, db(-10))
-    place(sfx, ring(1.4, 3100), END_T + 0.05, db(-42))
+    # --- typed captions in the bottom bar: the client's keyboard clip, one
+    # character landing on each of its clicks
+    tsfx = S.load_title_sfx()
+    for text, t0, off in TYPED:
+        seg, _ = typing_segment(tsfx, text, off)
+        seg = S.peak_limit(seg * db(10), db(-9))
+        place_st(sfx, seg, t0 - PRE, 1.0)
 
+    # end card is SFX-free: tails of the victory hit stop on the cut to black
+    te = np.arange(len(sfx)) / SR
+    sfx *= np.clip(1 - (te - END_T) / 0.06, 0, 1)[:, None]
     # duck SFX only where they would exceed the original's own peak
     ceiling = np.maximum(np.abs(music).max(axis=1), 0.97)
     mix = music + sfx
