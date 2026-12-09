@@ -201,10 +201,13 @@ def main(out):
     tsfx = load_title_sfx()
     # the clip is sharp key clicks (~33 dB crest): lift it under its own
     # peak limiter so the clicks read over the music without spiking
-    for t0, t1, gain_db in ((beat(0), INTRO_END, 12), (VIC_RAISE_OUT, DUR, 18)):
+    # finale: the typing stops the moment the last letter (C) lands;
+    # 13 letters on a quarter-beat stagger from the hit
+    t_last = VIC_RAISE_OUT + 12 * BEAT / 4 + 0.04
+    for t0, t1, gain_db, fo in ((beat(0), INTRO_END, 12, 0.08), (VIC_RAISE_OUT, t_last, 18, 0.015)):
         seg = tsfx[:int((t1 - t0) * SR)] * db(gain_db)
         seg = peak_limit(seg, db(-7))
-        nf = int(0.08 * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
+        nf = int(fo * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
         nf = int(0.004 * SR); seg[:nf] *= np.linspace(0, 1, nf)[:, None]
         place_st(sfx, seg, t0, 1.0)
     room = reverb_ir(rng, 0.6, 0.12, lp=7000)
