@@ -1,13 +1,14 @@
 """Subtle sound design layered under the original soundtrack.
 
-Everything is synthesised (no library samples): sub impacts on the drop and
-the victory hit, filtered-noise risers into both, a soft whoosh on the
-silhouette accent, and very quiet ticks on the title letters / dots.
+Synthesised: sub impact and riser on the drop, a soft whoosh on the
+silhouette accent and the event slate. The two full-screen titles
+('U NASTAVKU...' and 'ANDREJ VELANAC') use the client's own title SFX,
+source/title_sfx.wav.
 Writes a 48 kHz stereo WAV: original audio + SFX, peak-limited.
 """
-import sys, subprocess, numpy as np
+import os, sys, subprocess, numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
-from render import beat, BEAT, VIC_RAISE_OUT, INTRO_END, SRC
+from render import beat, BEAT, VIC_RAISE_OUT, INTRO_END, SRC, DUR
 
 SR = 48000
 
@@ -167,6 +168,23 @@ def place_st(buf, sig, t, gain, pan=0.0):
     l = gain * np.sqrt(0.5 * (1 - pan)) * np.sqrt(2); r = gain * np.sqrt(0.5 * (1 + pan)) * np.sqrt(2)
     buf[i:e, 0] += sig[:e - i, 0] * l; buf[i:e, 1] += sig[:e - i, 1] * r
 
+def peak_limit(x, thr):
+    """Look-ahead peak limiter: 2 ms attack window, 40 ms release."""
+    from numpy.lib.stride_tricks import sliding_window_view
+    env = np.abs(x).max(axis=1)
+    g = np.minimum(1.0, thr / (env + 1e-9))
+    w = int(0.002 * SR)
+    g = sliding_window_view(np.pad(g, (w, w), constant_values=1), 2 * w + 1).min(axis=1)
+    k = np.ones(int(0.04 * SR)) / int(0.04 * SR)
+    g = np.minimum(g, np.convolve(g, k, 'same'))
+    return x * g[:, None]
+
+def load_title_sfx():
+    fn = os.path.join(os.path.dirname(SRC), 'title_sfx.wav')
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', fn, '-ac', '2', '-ar', str(SR),
+                          '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+
 def main(out):
     rng = np.random.default_rng(3)
     music = load_src()
@@ -177,24 +195,19 @@ def main(out):
     place(sfx, impact(rng), 12.846, db(-15))
     # silhouette accent
     place(sfx, whoosh(rng, 0.45), 5.489 - 0.30, db(-27), pan=-0.2)
-    # victory: reverse swell + riser into a layered hit with a room tail
-    hall = reverb_ir(rng, 2.4, 0.55, lp=5000, pre=0.02)
-    r = riser(rng, VIC_RAISE_OUT - 22.357); place(sfx, r, 22.357, db(-26))
-    sw = reverse_swell(rng, 0.7); place(sfx, sw, VIC_RAISE_OUT - 0.7, db(-14))
-    place_st(sfx, verb(big_hit(rng), hall, 0.35), VIC_RAISE_OUT, db(-11))
-    # 'ANDREJ VELANAC': soft low stamps, one per letter, with a little room
+    # title SFX supplied by the client (source/title_sfx.wav, cut from their
+    # reference clip) on both full-screen titles, replacing the synthesized
+    # keystrokes / hit / stamps
+    tsfx = load_title_sfx()
+    # the clip is sharp key clicks (~33 dB crest): lift it under its own
+    # peak limiter so the clicks read over the music without spiking
+    for t0, t1, gain_db in ((beat(0), INTRO_END, 12), (VIC_RAISE_OUT, DUR, 18)):
+        seg = tsfx[:int((t1 - t0) * SR)] * db(gain_db)
+        seg = peak_limit(seg, db(-7))
+        nf = int(0.08 * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
+        nf = int(0.004 * SR); seg[:nf] *= np.linspace(0, 1, nf)[:, None]
+        place_st(sfx, seg, t0, 1.0)
     room = reverb_ir(rng, 0.6, 0.12, lp=7000)
-    for i in range(13):
-        place_st(sfx, verb(stamp(rng), room, 0.25), VIC_RAISE_OUT + 0.02 + i * BEAT / 4,
-                 db(-34 + 0.4 * i), pan=-0.5 + 0.08 * i)
-    # 'U NASTAVKU...': a keystroke for every character that appears
-    # (9 letters on quarter beats + 3 dots on half beats = 12 keys)
-    desk = reverb_ir(rng, 0.35, 0.05, lp=9000, pre=0.004)
-    keys = [beat(0) + i * BEAT / 4 for i in range(9)] + [beat(2) + j * BEAT / 2 for j in (1, 2, 3)]
-    for i, kt in enumerate(keys):
-        k = keystroke(rng, 'dot' if i >= 9 else 'key')
-        # start a hair early so the bottom-out lands on the frame the letter appears
-        place_st(sfx, verb(k, desk, 0.18), kt - 0.008, db(-15), pan=-0.35 + 0.06 * i)
     # event slate 'ADCC SERBIAN NATIONALS': a medium whoosh as the title slides in
     wh = whoosh2(rng, 0.62, 0.62)
     place_st(sfx, verb(wh, room, 0.2), 6.650 + 0.09 - 0.62 * 0.62, db(-12), pan=-0.3)

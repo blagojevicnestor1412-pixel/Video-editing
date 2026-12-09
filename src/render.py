@@ -192,12 +192,14 @@ class BigTitle:
 
     Letters land on a quarter-beat stagger from t0; dots (if any) land at
     dot_times; the whole title cuts out at t_end (if given)."""
-    def __init__(self, W, H, text, t0, dot_times=(), t_end=None, gap=None):
+    def __init__(self, W, H, text, t0, dot_times=(), t_end=None, gap=None, erase=None):
         # gap=(centre, width) as fractions of W: widen the word space so the
         # athlete can stand in it without covering letters
         self.W, self.H = W, H
         self.TEXT = text; self.t0 = t0
         self.dot_times = list(dot_times); self.t_end = t_end
+        # erase=(t_start, step): characters leave right-to-left, like backspace
+        self.erase = erase
         target_w = 0.94 * W
         size = 100
         f = ImageFont.truetype(FONT_ANTON, size)
@@ -262,6 +264,14 @@ class BigTitle:
             if p <= 0:
                 continue
             a = ease_out(p) * out
+            if self.erase:
+                n_ch = len(self.letters)
+                td = self.erase[0] + (n_ch - 1 - L['idx']) * self.erase[1]
+                q = (t - td) / 0.06
+                if q >= 1:
+                    continue
+                if q > 0:
+                    a *= 1 - q * q
             sc = 1.0 + 0.08 * (1 - ease_out_expo((t - t0) / 0.35))
             ring, fill = L['ring'], L['fill']
             if abs(sc - 1) > 1e-3:
@@ -286,7 +296,8 @@ class Graphics:
         # opening: the teaser line over the intro, cut on the poster shot
         self.intro = BigTitle(W, H, 'U NASTAVKU...', beat(0),
                               dot_times=[beat(2) + BEAT / 2 * i for i in (1, 2, 3)],
-                              t_end=INTRO_END)
+                              t_end=INTRO_END,
+                              erase=(1.58, 0.048))
         self.th = max(1.0, 3 * self.u)      # hairline
 
     # --- top-left event slate on the walk-out ---------------------------
