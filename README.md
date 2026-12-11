@@ -23,6 +23,14 @@ Edit decisions live at the top of `render.py`: `CUTS` (output beat time ↔ sour
 `RAMPS` (speed ramps), `Graphics.CARDS` (technique terms), `BigTitle` (full-screen title).
 Fonts: Anton + Oswald (OFL, `assets/fonts`), JetBrains Mono (system).
 
+Premiere package (every graphic and every SFX as its own clip):
+
+```bash
+python3 src/sound.py /tmp/mix.wav PKG/media          # music + one WAV per SFX, audio.json
+python3 src/render.py x --layers PKG --mattes /tmp/mattes
+python3 src/premiere_xml.py PKG "BJJ promo - layers"
+```
+
 ## Cinematic intro (`src/cinematic.py`, `src/cinematic_sound.py`)
 
 A second, standalone cut of the same footage on its own soundtrack:

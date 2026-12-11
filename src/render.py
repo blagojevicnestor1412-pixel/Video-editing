@@ -301,7 +301,7 @@ class Graphics:
         self.th = max(1.0, 3 * self.u)      # hairline
 
     # --- top-left event slate on the walk-out ---------------------------
-    def slate(self, f, t):
+    def slate(self, f, t, parts=('line', 'title', 'sub')):
         a0, a1 = 6.650, 9.729
         if not (a0 <= t <= a1 + 0.3):
             return
@@ -316,13 +316,13 @@ class Graphics:
         ln_out = 1 - ease_in((t - beat(25)) / 0.21)
         # line grows on the first beat (and shrinks back the same way)
         lp = min(ease_out_expo((t - a0) / 0.35), ln_out)
-        if lp > 0.001:
+        if lp > 0.001 and 'line' in parts:
             hline(f, x, x + 720 * u * lp, y, self.th * 1.6, 0.9)
         # title slides up out of the line on the next beat
         tt = beat(17)          # 6.650 -> 7.03
         p_in = ease_out((t - tt) / 0.30)
         p = min(p_in, ttl_out)
-        if p > 0:
+        if p > 0 and 'title' in parts:
             a, pad, asc = self.tc.get('ADCC SERBIAN NATIONALS  -60KG', FONT_OSWALD, 92 * u, 0.06)
             dy = (1 - p) * 60 * u
             # clip to area above the line (mask reveal)
@@ -333,7 +333,7 @@ class Graphics:
                 blit(f, a[:vis], x - pad, y - 24 * u - h + dy, 1.0, 0.95 * p_in)
         ts = beat(18)
         p2 = ease_out((t - ts) / 0.30)
-        if p2 > 0 and sub_out > 0:
+        if p2 > 0 and sub_out > 0 and 'sub' in parts:
             a, pad, asc = self.tc.get('NO-GI SUBMISSION GRAPPLING  /  2026', FONT_MONO, 34 * u, 0.12)
             ys = y + 26 * u - (1 - p2) * 20 * u
             h = a.shape[0]
@@ -748,6 +748,107 @@ def intro_title(f, t, title):
     f = f + (1 - f) * fill
     return f + (0.92 - f) * ring
 
+# ----------------------------------------------------- editable layers
+class Layers:
+    """Export for Premiere: footage per cut (grade, slow motion, victory
+    isolation and zoom punches baked) and every graphic as its own alpha
+    clip. Alpha is recovered exactly by drawing a graphic over black and
+    over white; title colours are passed through the same grade curve."""
+    TRACKS = {'V1': 'Kadrovi', 'V2': 'Zatamnjenje uvoda', 'V3': 'U NASTAVKU...',
+              'V4': 'ANDREJ VELANAC', 'V5': 'Natpis - linija', 'V6': 'Natpis - ADCC',
+              'V7': 'Natpis - podnaslov', 'V8': 'Fade (crno)'}
+    def __init__(self, d, W, H, look, gfx):
+        self.d, self.W, self.H, self.look, self.gfx = d, W, H, look, gfx
+        os.makedirs(os.path.join(d, 'media'), exist_ok=True)
+        self.open = {}; self.items = []
+        self.slate_parts = [('V5', 'natpis_linija', 'line'), ('V6', 'natpis_ADCC_SERBIAN_NATIONALS', 'title'),
+                            ('V7', 'natpis_NO-GI_2026', 'sub')]
+
+    def _w(self, name, track, k, alpha):
+        if name not in self.open:
+            ext = 'mov' if alpha else 'mp4'
+            fn = f'{track}_{len(self.items):02d}_{name}.{ext}'
+            cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba' if alpha else 'gray',
+                   '-s', f'{self.W}x{self.H}', '-r', str(FPS), '-i', '-']
+            if alpha:
+                cmd += ['-c:v', 'qtrle', '-pix_fmt', 'argb']
+            else:
+                cmd += ['-c:v', 'libx264', '-preset', 'slow', '-crf', '14', '-g', '25', '-pix_fmt', 'yuv420p',
+                        '-profile:v', 'high', '-tune', 'grain', '-color_primaries', 'bt709',
+                        '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart']
+            cmd += [os.path.join(self.d, 'media', fn)]
+            it = dict(name=name, track=track, file=fn, start=k, frames=0)
+            self.items.append(it)
+            self.open[name] = (subprocess.Popen(cmd, stdin=subprocess.PIPE), it)
+        p, it = self.open[name]
+        it['frames'] += 1
+        return p
+
+    def _close(self, name):
+        p, _ = self.open.pop(name)
+        p.stdin.close(); p.wait()
+
+    def _rgba(self, track, name, k, col, a):
+        o = np.empty((self.H, self.W, 4), np.uint8)
+        c = (np.clip(col, 0, 1) * 255 + 0.5).astype(np.uint8)
+        o[..., 0] = c; o[..., 1] = c; o[..., 2] = c
+        o[..., 3] = (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
+        o[..., :3][o[..., 3] == 0] = 0
+        self._w(name, track, k, True).stdin.write(o.tobytes())
+
+    def _keep(self, k, live):
+        for n in [n for n in self.open if n not in live]:
+            self._close(n)
+
+    def _title(self, ring, fill):
+        cb = fill + (0.92 - fill) * ring
+        cw = 1 + (0.92 - 1) * ring
+        a = np.clip(1 - (cw - cb), 0, 1)
+        g = np.where(a > 1e-4, cb / np.maximum(a, 1e-4), 0)
+        col = self.look.lut[np.clip(g * 1023, 0, 1023).astype(np.int32)] * self.look.vig
+        return col, a
+
+    def frame(self, k, t, foot, sink, fade):
+        live = set()
+        seg = next(i for i, S in enumerate(SEGMENTS) if S[0] - 1e-9 <= t < S[1])
+        name = f'kadar_{seg + 1:02d}'; live.add(name)
+        self._keep(k, live | {n for n in self.open if not n.startswith('kadar_')})
+        self._w(name, 'V1', k, False).stdin.write((np.clip(foot, 0, 1) * 255 + 0.5).astype(np.uint8).tobytes())
+        H, W = self.H, self.W
+        if t < INTRO_END:
+            dim = 0.22 * ease_out(t / 0.15) * ease_in_out((INTRO_END - t) / 0.08)
+            live.add('zatamnjenje')
+            self._rgba('V2', 'zatamnjenje', k, np.zeros((H, W), np.float32), np.full((H, W), dim, np.float32))
+            ring = np.zeros((H, W), np.float32); fill = np.zeros((H, W), np.float32)
+            self.gfx.intro.render(t, ring, fill)
+            if ring.max() > 0 or 'U_NASTAVKU' in self.open:
+                col, a = self._title(ring, fill)
+                live.add('U_NASTAVKU'); self._rgba('V3', 'U_NASTAVKU', k, col, a)
+        if sink and 'ring' in sink:
+            col, a = self._title(sink['ring'], sink['fill'])
+            live.add('ANDREJ_VELANAC'); self._rgba('V4', 'ANDREJ_VELANAC', k, col, a * (1 - sink['ms']))
+        if 6.650 <= t <= 9.729 + 0.3:
+            for track, nm, part in self.slate_parts:
+                cb = np.zeros((H, W), np.float32); self.gfx.slate(cb, t, (part,))
+                cw = np.ones((H, W), np.float32); self.gfx.slate(cw, t, (part,))
+                a = np.clip(1 - (cw - cb), 0, 1)
+                if a.max() > 0 or nm in self.open:
+                    col = cb / np.maximum(a, 1e-4)
+                    live.add(nm); self._rgba(track, nm, k, col, a)
+        if fade < 1:
+            nm = 'fade_pocetak' if t < 1 else 'fade_kraj'
+            live.add(nm)
+            self._rgba('V8', nm, k, np.zeros((H, W), np.float32), np.full((H, W), 1 - fade, np.float32))
+        self._keep(k, live)
+
+    def close(self, audio_items=()):
+        import json
+        for n in list(self.open):
+            self._close(n)
+        with open(os.path.join(self.d, 'layers.json'), 'w') as fh:
+            json.dump(dict(fps=FPS, width=self.W, height=self.H, frames=NFRAMES,
+                           tracks=self.TRACKS, items=self.items, audio=list(audio_items)), fh, indent=1)
+
 # ----------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser()
@@ -761,6 +862,7 @@ def main():
     ap.add_argument('--preset', default='medium')
     ap.add_argument('--audio', default=None)
     ap.add_argument('--frames', default=None, help='dump PNGs at these comma-separated times')
+    ap.add_argument('--layers', default=None, help='export editable layers for Premiere to this folder')
     args = ap.parse_args()
 
     W = args.width; H = int(round(W * 9 / 16 / 2)) * 2
@@ -775,8 +877,9 @@ def main():
     dump = set()
     if args.frames:
         dump = {int(round(float(x) * FPS)) for x in args.frames.split(',')}
+    lay = Layers(args.layers, W, H, look, gfx) if args.layers else None
     enc = None
-    if not args.frames:
+    if not args.frames and not lay:
         cmd = ['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray',
                '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-']
         if args.audio:
@@ -803,20 +906,28 @@ def main():
         g = fade_comp_gain(sf, lum)
         if g != 1.0:
             f = f * g
+        sink = {} if lay else None
         if vic:
             rim_x = (1 - fr) * mattes.rim_line(a) + fr * mattes.rim_line(b if fr > 0 else a)
-            f = victory(f, m, t, W, H, gfx.big, rim_x)
-        if t < INTRO_END:
+            f = victory(f, m, t, W, H, gfx.big, rim_x, sink=sink)
+        if t < INTRO_END and not lay:
             f = intro_title(f, t, gfx.intro)
         f, _ = punch(f, t)
         f = look.apply(f, k)
-        gfx.draw(f, t)
+        fade = 1.0
         # final fade to black (music tail)
         if t > 25.0:
-            f *= 1 - ease_in_out((t - 25.0) / 0.65)
+            fade *= 1 - ease_in_out((t - 25.0) / 0.65)
         # head-in from black over the first 3 frames
         if t < 0.06:
-            f *= ease_out(t / 0.06)
+            fade *= ease_out(t / 0.06)
+        if lay:
+            lay.frame(k, t, f, sink, fade)
+            if j % 50 == 0:
+                print(f'frame {k} t={t:.2f}', flush=True)
+            continue
+        gfx.draw(f, t)
+        f *= fade
         o = (np.clip(f, 0, 1) * 255 + 0.5).astype(np.uint8)
         if k in dump and m is not None and os.environ.get('DBG_MATTE'):
             Image.fromarray((np.clip(m[0], 0, 1) * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(args.out) or '.', f'matte_{t:06.2f}.png'))
@@ -828,6 +939,10 @@ def main():
             print(f'frame {k} t={t:.2f} src={a}+{fr:.2f}', flush=True)
     if enc:
         enc.stdin.close(); enc.wait()
+    if lay:
+        import json
+        ap_ = os.path.join(args.layers, 'media', 'audio.json')
+        lay.close(json.load(open(ap_)) if os.path.exists(ap_) else ())
     src.p.kill()
 
 if __name__ == '__main__':

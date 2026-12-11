@@ -60,27 +60,33 @@ def main(d, seq_name):
     for tk in sorted(tracks):
         vxml += '<track>' + ''.join(tracks[tk]) + '<enabled>TRUE</enabled><locked>FALSE</locked></track>'
     axml = ''
-    for stem in ('A1_music.wav', 'A2_sfx.wav', 'A3_typing.wav'):
-        p = os.path.join(d, 'media', stem)
+    audio = L.get('audio') or [dict(name=st[:-4], track=st[:2], file=st, start=0, frames=total)
+                                for st in ('A1_music.wav', 'A2_sfx.wav', 'A3_typing.wav')]
+    atracks = {}
+    for it in audio:
+        p = os.path.join(d, 'media', it['file'])
         info = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=sample_rate,channels',
                                '-of', 'json', p], capture_output=True, text=True).stdout
         st = json.loads(info)['streams'][0]
         n += 1
-        fel = file_el(f'file-{n}', stem, total, fps, W, H, video=False,
+        fel = file_el(f'file-{n}', it['file'], it['frames'], fps, W, H, video=False,
                       audio_ch=int(st['channels']), sr=int(st['sample_rate']))
-        items = ''
+        atracks.setdefault(it['track'], []).append((n, it, fel))
+    for pi, tk in enumerate(sorted(atracks)):
+        # Premiere pairs the two channels of a stereo file as L/R tracks
         for ch in (1, 2):
-            items += clipitem(f'clip-{n}-{ch}', stem[:-4], f'file-{n}',
-                              fel if ch == 1 else f'<file id="file-{n}"/>', 0, total, fps,
+            items = ''
+            for ci_, (n_, it, fel) in enumerate(atracks[tk]):
+                links = ''.join(f'<link><linkclipref>clip-{n_}-{c}</linkclipref><mediatype>audio</mediatype>'
+                                f'<trackindex>{2 * pi + c}</trackindex><clipindex>{ci_ + 1}</clipindex></link>'
+                                for c in (1, 2))
+                ci = clipitem(f'clip-{n_}-{ch}', it['name'], f'file-{n_}',
+                              fel if ch == 1 else f'<file id="file-{n_}"/>', it['start'], it['frames'], fps,
                               audio=True, track_ix=ch)
-            items = items[:-len('</clipitem>')] + ''.join(
-                f'<link><linkclipref>clip-{n}-{c}</linkclipref><mediatype>audio</mediatype>'
-                f'<trackindex>{c}</trackindex><clipindex>1</clipindex></link>' for c in (1, 2)) + '</clipitem>'
-            # Premiere pairs the two channels of a stereo file as L/R tracks
+                items += ci[:-len('</clipitem>')] + links + '</clipitem>'
             axml += (f'<track currentExplodedTrackIndex="{ch - 1}" totalExplodedTrackCount="2" '
                      f'premiereTrackType="Stereo">{items}<enabled>TRUE</enabled><locked>FALSE</locked>'
                      f'<outputchannelindex>{ch}</outputchannelindex></track>')
-            items = ''
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">'
            f'<sequence id="sequence-1"><name>{escape(seq_name)}</name><duration>{total}</duration>{rate(fps)}'
            '<timecode><rate><timebase>50</timebase><ntsc>FALSE</ntsc></rate><string>00:00:00:00</string>'

@@ -185,16 +185,21 @@ def load_title_sfx():
                           '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
 
-def main(out):
+def main(out, clips_dir=None):
+    """clips_dir: also write every SFX as its own WAV clip (plus the music)
+    for an NLE, with the same ducking/fades as the mix, and audio.json
+    describing where each clip sits (start in frames at 50 fps)."""
     rng = np.random.default_rng(3)
     music = load_src()
-    sfx = np.zeros_like(music)
+    ev = []                      # (name, track, buffer) per SFX event
+    def new(name, track):
+        b = np.zeros_like(music); ev.append((name, track, b)); return b
     db = lambda d: 10 ** (d / 20)
     # drop
-    r = riser(rng, 0.78); place(sfx, r, 12.846 - 0.78, db(-24))
-    place(sfx, impact(rng), 12.846, db(-15))
+    r = riser(rng, 0.78); place(new('riser_pred_drop', 'A3'), r, 12.846 - 0.78, db(-24))
+    place(new('impact_drop', 'A4'), impact(rng), 12.846, db(-15))
     # silhouette accent
-    place(sfx, whoosh(rng, 0.45), 5.489 - 0.30, db(-27), pan=-0.2)
+    place(new('whoosh_silueta', 'A2'), whoosh(rng, 0.45), 5.489 - 0.30, db(-27), pan=-0.2)
     # title SFX supplied by the client (source/title_sfx.wav, cut from their
     # reference clip) on both full-screen titles, replacing the synthesized
     # keystrokes / hit / stamps
@@ -204,16 +209,18 @@ def main(out):
     # finale: the typing stops the moment the last letter (C) lands;
     # 13 letters on a quarter-beat stagger from the hit
     t_last = VIC_RAISE_OUT + 12 * BEAT / 4 + 0.04
-    for t0, t1, gain_db, fo in ((beat(0), INTRO_END, 12, 0.08), (VIC_RAISE_OUT, t_last, 18, 0.015)):
+    for nm, t0, t1, gain_db, fo in (('kucanje_U_NASTAVKU', beat(0), INTRO_END, 12, 0.08),
+                                    ('kucanje_ANDREJ_VELANAC', VIC_RAISE_OUT, t_last, 18, 0.015)):
         seg = tsfx[:int((t1 - t0) * SR)] * db(gain_db)
         seg = peak_limit(seg, db(-7))
         nf = int(fo * SR); seg[-nf:] *= np.linspace(1, 0, nf)[:, None]
         nf = int(0.004 * SR); seg[:nf] *= np.linspace(0, 1, nf)[:, None]
-        place_st(sfx, seg, t0, 1.0)
+        place_st(new(nm, 'A5'), seg, t0, 1.0)
     room = reverb_ir(rng, 0.6, 0.12, lp=7000)
     # event slate 'ADCC SERBIAN NATIONALS': a medium whoosh as the title slides in
     wh = whoosh2(rng, 0.62, 0.62)
-    place_st(sfx, verb(wh, room, 0.2), 6.650 + 0.09 - 0.62 * 0.62, db(-12), pan=-0.3)
+    place_st(new('whoosh_ADCC_natpis', 'A2'), verb(wh, room, 0.2), 6.650 + 0.09 - 0.62 * 0.62, db(-12), pan=-0.3)
+    sfx = sum(b for _, _, b in ev)
     mix = music + sfx
     peak = np.abs(mix).max()
     # duck only the SFX where they would push past the original's own peak,
@@ -237,9 +244,30 @@ def main(out):
     fade = np.clip(1 - (t - 25.05) / 0.7, 0, 1); mix *= fade[:, None]
     print('music peak', np.abs(music).max(), 'mix peak in', peak, 'out', np.abs(mix).max())
     # float WAV: no hard clipping of the original's hot peaks
+    write_wav(out, mix)
+    if clips_dir:
+        import json
+        os.makedirs(clips_dir, exist_ok=True)
+        FPS = 50; spf = SR // FPS
+        items = []
+        def clip(name, track, x, total=None):
+            nz = np.nonzero(np.abs(x).max(axis=1) > 1e-7)[0]
+            i0 = (nz[0] // spf) * spf if total is None else 0          # start on a frame
+            i1 = int(np.ceil((nz[-1] + 1) / spf) * spf) if total is None else len(x)
+            fn = f'{track}_{name}.wav'
+            write_wav(os.path.join(clips_dir, fn), x[i0:i1])
+            items.append(dict(name=name, track=track, file=fn, start=int(i0 // spf),
+                              frames=int((i1 - i0) // spf)))
+        clip('muzika_original', 'A1', music * fade[:, None], total=True)
+        for name, track, b in ev:
+            clip(name, track, b * (g * fade)[:, None])
+        json.dump(items, open(os.path.join(clips_dir, 'audio.json'), 'w'), indent=1)
+        print('clips', [(i['name'], i['start']) for i in items])
+
+def write_wav(fn, x):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2',
-                    '-i', '-', '-c:a', 'pcm_f32le', out],
-                   input=mix.astype('<f4').tobytes(), check=True)
+                    '-i', '-', '-c:a', 'pcm_f32le', fn],
+                   input=np.ascontiguousarray(x).astype('<f4').tobytes(), check=True)
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
