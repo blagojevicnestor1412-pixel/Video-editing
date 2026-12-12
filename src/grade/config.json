@@ -1,0 +1,386 @@
+{
+ "_doc": "Golden Olive Forest grade. 'base' holds every stage parameter; 'looks' override parts of it (A Golden Forest, B Olive Cinema, C Premium Film Look). Colour wheel values are ACEScct offsets per R,G,B. Hue curves are [OkLCh hue deg, value] points.",
+ "base": {
+  "nr": {
+   "radius": 2,
+   "temporal": 0.8,
+   "sigma": 3.0,
+   "chroma": 0.7,
+   "chroma_radius": 3
+  },
+  "idt": {
+   "transfer": "S-Log3",
+   "gamut": "S-Gamut3.Cine"
+  },
+  "exposure": {
+   "stops": 0.55
+  },
+  "balance": {
+   "scene_temp": 5750,
+   "scene_tint": 7.0
+  },
+  "primary": {
+   "pivot": 0.4136,
+   "contrast": 1.12,
+   "offset": 0.0,
+   "saturation": 1.05
+  },
+  "tone": {
+   "shadows": -0.01,
+   "highlights": -0.035
+  },
+  "secondary": {
+   "hue_vs_hue": [
+    [
+     30,
+     4
+    ],
+    [
+     70,
+     4
+    ],
+    [
+     95,
+     -2
+    ],
+    [
+     110,
+     0
+    ],
+    [
+     125,
+     4
+    ],
+    [
+     140,
+     3
+    ],
+    [
+     165,
+     -10
+    ],
+    [
+     200,
+     -14
+    ],
+    [
+     280,
+     0
+    ]
+   ],
+   "hue_vs_sat": [
+    [
+     30,
+     0.95
+    ],
+    [
+     70,
+     1.1
+    ],
+    [
+     95,
+     1.18
+    ],
+    [
+     120,
+     1.22
+    ],
+    [
+     140,
+     1.05
+    ],
+    [
+     165,
+     0.75
+    ],
+    [
+     200,
+     0.55
+    ],
+    [
+     280,
+     0.8
+    ]
+   ],
+   "hue_vs_lum": [
+    [
+     30,
+     1.0
+    ],
+    [
+     80,
+     1.03
+    ],
+    [
+     110,
+     1.0
+    ],
+    [
+     140,
+     0.97
+    ],
+    [
+     180,
+     0.95
+    ],
+    [
+     280,
+     1.0
+    ]
+   ],
+   "lum_vs_sat": [
+    [
+     0.0,
+     0.55
+    ],
+    [
+     0.2,
+     0.8
+    ],
+    [
+     0.35,
+     1.0
+    ],
+    [
+     0.75,
+     1.0
+    ],
+    [
+     0.92,
+     0.8
+    ],
+    [
+     1.2,
+     0.55
+    ]
+   ],
+   "sat_vs_sat_knee": 0.09,
+   "sat_vs_sat_room": 0.05,
+   "density": 0.9,
+   "lum_vs_hue": [
+    [
+     0.0,
+     10
+    ],
+    [
+     0.3,
+     8
+    ],
+    [
+     0.45,
+     3
+    ],
+    [
+     0.6,
+     -3
+    ],
+    [
+     0.75,
+     -10
+    ],
+    [
+     0.9,
+     -16
+    ],
+    [
+     1.2,
+     -18
+    ]
+   ]
+  },
+  "look": {
+   "shadows": [
+    -0.004,
+    0.006,
+    -0.01
+   ],
+   "midtones": [
+    0.01,
+    0.006,
+    -0.018
+   ],
+   "highlights": [
+    0.018,
+    0.008,
+    -0.022
+   ],
+   "black_neutral": 0.1
+  },
+  "local": {
+   "enabled": true,
+   "ema": 0.25,
+   "light_blur": 18,
+   "light_lo": 0.8,
+   "light_hi": 2.2,
+   "light_near_cut": 0.7,
+   "light_tint": [
+    0.012,
+    0.005,
+    -0.014
+   ],
+   "light_lift": 0.008,
+   "far_lo": 0.1,
+   "far_hi": 0.4,
+   "near_lo": 0.55,
+   "near_hi": 0.85,
+   "mask_refine_r": 8,
+   "mask_refine_eps": 0.004,
+   "far_sat": 0.85,
+   "far_haze": 0.05,
+   "haze_tint": [
+    1.04,
+    1.02,
+    0.92
+   ],
+   "clarity_radius": 12,
+   "clarity_eps": 0.02,
+   "clarity": 0.08,
+   "near_clarity": 0.18,
+   "far_softness": 0.1,
+   "far_flatten": 0.12,
+   "near_depth": 0.06
+  },
+  "film": {
+   "halation": 0.06,
+   "halation_thr": 1.0,
+   "halation_radius": 6,
+   "halation_tint": [
+    1.0,
+    0.35,
+    0.08
+   ],
+   "bloom": 0.04,
+   "bloom_thr": 1.5,
+   "bloom_radius": 30,
+   "vignette": 0.18
+  },
+  "odt": {
+   "grey_out": 0.11,
+   "peak": 1.0,
+   "contrast": 1.18,
+   "toe": 0.006,
+   "per_channel": 0.35
+  },
+  "finish": {
+   "grain": 0.006,
+   "grain_size": 0.7,
+   "seed": 7
+  }
+ },
+ "looks": {
+  "A": {
+   "_name": "Golden Forest - brighter, warm golden light, champagne highlights",
+   "exposure": {
+    "stops": 0.7
+   },
+   "look": {
+    "midtones": [
+     0.016,
+     0.008,
+     -0.026
+    ],
+    "highlights": [
+     0.028,
+     0.014,
+     -0.034
+    ]
+   },
+   "local": {
+    "light_tint": [
+     0.02,
+     0.008,
+     -0.022
+    ],
+    "light_lift": 0.014
+   },
+   "film": {
+    "halation": 0.05,
+    "bloom": 0.06,
+    "vignette": 0.12
+   },
+   "odt": {
+    "contrast": 1.12
+   }
+  },
+  "B": {
+   "_name": "Olive Cinema - deeper, moodier, rich olive greens",
+   "exposure": {
+    "stops": 0.4
+   },
+   "primary": {
+    "contrast": 1.18,
+    "saturation": 1.0
+   },
+   "secondary": {
+    "hue_vs_hue": [
+     [
+      30,
+      4
+     ],
+     [
+      70,
+      6
+     ],
+     [
+      95,
+      2
+     ],
+     [
+      110,
+      3
+     ],
+     [
+      125,
+      0
+     ],
+     [
+      140,
+      -3
+     ],
+     [
+      165,
+      -14
+     ],
+     [
+      200,
+      -16
+     ],
+     [
+      280,
+      0
+     ]
+    ],
+    "density": 1.2
+   },
+   "look": {
+    "shadows": [
+     -0.006,
+     0.01,
+     -0.012
+    ],
+    "midtones": [
+     0.006,
+     0.01,
+     -0.02
+    ],
+    "highlights": [
+     0.014,
+     0.008,
+     -0.02
+    ]
+   },
+   "local": {
+    "light_lift": 0.004
+   },
+   "film": {
+    "vignette": 0.25
+   },
+   "odt": {
+    "contrast": 1.25
+   }
+  },
+  "C": {
+   "_name": "Premium Film Look - balanced, filmic density, refined highlights"
+  }
+ }
+}
