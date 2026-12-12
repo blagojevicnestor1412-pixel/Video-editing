@@ -52,6 +52,16 @@ for i in range(88):
         near=cv2.dilate((bd>0.5).astype(np.uint8),np.ones((25,25),np.uint8))
         add=cv2.dilate(orng*near,np.ones((3,3),np.uint8)).astype(np.float32)
         bd=np.maximum(bd,add)
+    # fill small enclosed holes (specks would show through a bright fill)
+    hb=(bd>0.5).astype(np.uint8)
+    if hb.any():
+        inv=(1-hb).astype(np.uint8)
+        n_,lab_,st_,_=cv2.connectedComponentsWithStats(inv,connectivity=4)
+        lim=min(300,0.004*hb.sum())
+        for c_ in range(1,n_):
+            x_,y_,w_,h_,ar_=st_[c_]
+            if ar_<=lim and x_>0 and y_>0 and x_+w_<W and y_+h_<H:
+                bd[lab_==c_]=1.0
     b=bd*(1-np.clip(rr,0,1))   # rider stays in front
     b=np.clip(b,0,1)
     # clean islands: keep components touching the main body
@@ -85,7 +95,40 @@ if '--out' in sys.argv:
     # blend in the source's own YUV planes: outside the matte every sample is
     # passed through untouched (no RGB round trip)
     raw=subprocess.run(['ffmpeg','-v','error','-i',f'{S}/in/orig.mov','-f','rawvideo','-pix_fmt','yuv420p','-'],capture_output=True).stdout
-    fs=W*H*3//2; Yb,Ub,Vb=20.0,128.0,128.5      # nearly pure black (BT.709 limited range)
+    fs=W*H*3//2; Yb,Ub,Vb=20.0,128.0,128.5
+    PAT=None
+    if '--pattern' in sys.argv:
+        # animated optical illusion living inside the matte: its centre rides
+        # the bike's (smoothed) centroid and it scales with the bike's size
+        PAT=np.load(f'{S}/ill/pattern.npy'); PCX,PCY=519.3,278.2
+        ks=[i for i in U if alpha[i].max()>0.5]
+        cxs=[];cys=[];sds=[]
+        for i in ks:
+            ys,xs=np.nonzero(alpha[i].astype(np.float32)>0.5); cxs.append(xs.mean()); cys.append(ys.mean())
+            sds.append(1024/np.array(T[str(i)])[0,0])
+        def smooth(v):
+            v=np.array(v,float); p=np.pad(v,2,mode='edge'); v=np.array([np.median(p[j:j+5]) for j in range(len(v))])
+            return cv2.GaussianBlur(v.reshape(-1,1),(1,7),1.5).ravel()
+        cxs,cys,sds=smooth(cxs),smooth(cys),smooth(sds)
+        allk=np.arange(88)
+        CX=np.interp(allk,ks,cxs); CY=np.interp(allk,ks,cys); ref=60; ysr,xsr=np.nonzero(alpha[ref].astype(np.float32)>0.5)
+        sdr=np.interp(ref,ks,sds)
+        kx=1.08*(xsr.max()-xsr.min())/PAT.shape[2]/sdr; ky=1.08*(ysr.max()-ysr.min())/PAT.shape[1]/sdr
+        sdi=np.interp(allk,ks,sds)
+        f_=np.clip(sdi*kx,0.12,None)/(sdi*kx)       # keep stripes readable when tiny
+        SX=sdi*kx*f_; SY=sdi*ky*f_
+        SP=SX
+        print('pattern scale x/y', np.round(SX[[6,20,40,60,70,76]],3), np.round(SY[[6,60,76]],3))
+        def pattern_yuv(i):
+            sx,sy=SX[i],SY[i]; src=PAT[i]
+            small=cv2.resize(src,None,fx=sx,fy=sy,interpolation=cv2.INTER_AREA).astype(np.float32)
+            M=np.float32([[1,0,CX[i]-PCX*sx],[0,1,CY[i]-PCY*sy]])
+            bgr=cv2.warpAffine(small,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+            B_,G_,R_=bgr[...,0]/255,bgr[...,1]/255,bgr[...,2]/255
+            Yp=16+219*(0.2126*R_+0.7152*G_+0.0722*B_)
+            Up=128+224*(-0.1146*R_-0.3854*G_+0.5*B_); Vp=128+224*(0.5*R_-0.4542*G_-0.0458*B_)
+            Up=cv2.resize(Up,(W//2,H//2),interpolation=cv2.INTER_AREA); Vp=cv2.resize(Vp,(W//2,H//2),interpolation=cv2.INTER_AREA)
+            return Yp,Up,Vp      # nearly pure black (BT.709 limited range)
     p=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','yuv420p','-s',f'{W}x{H}','-r','30','-i','-',
         '-i',f'{S}/in/orig.mov','-map','0:v','-map','1:a','-c:a','copy','-c:v','libx264','-preset','veryslow','-crf','8',
         '-pix_fmt','yuv420p','-color_range','tv','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-movflags','+faststart',out],stdin=subprocess.PIPE)
@@ -93,7 +136,11 @@ if '--out' in sys.argv:
         fr=np.frombuffer(raw[i*fs:(i+1)*fs],np.uint8)
         Y=fr[:W*H].reshape(H,W).astype(np.float32); U=fr[W*H:W*H*5//4].reshape(H//2,W//2).astype(np.float32); V=fr[W*H*5//4:].reshape(H//2,W//2).astype(np.float32)
         a=alpha[i].astype(np.float32); ac=cv2.resize(a,(W//2,H//2),interpolation=cv2.INTER_AREA)
-        Y=Y*(1-a)+Yb*a; U=U*(1-ac)+Ub*ac; V=V*(1-ac)+Vb*ac
+        if PAT is not None and a.max()>0:
+            Yp,Up,Vp=pattern_yuv(i)
+            Y=Y*(1-a)+Yp*a; U=U*(1-ac)+Up*ac; V=V*(1-ac)+Vp*ac
+        else:
+            Y=Y*(1-a)+Yb*a; U=U*(1-ac)+Ub*ac; V=V*(1-ac)+Vb*ac
         o=np.concatenate([Y.ravel(),U.ravel(),V.ravel()])
         p.stdin.write(np.clip(np.round(o),0,255).astype(np.uint8).tobytes())
     p.stdin.close(); p.wait(); print('wrote',out)
