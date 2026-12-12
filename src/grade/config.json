@@ -381,6 +381,146 @@
   },
   "C": {
    "_name": "Premium Film Look - balanced, filmic density, refined highlights"
+  },
+  "D": {
+   "_name": "Lush Sunlit - greener foliage, glowing sunlight (from C)",
+   "exposure": {
+    "stops": 0.65
+   },
+   "primary": {
+    "saturation": 1.15
+   },
+   "secondary": {
+    "hue_vs_sat": [
+     [
+      30,
+      0.95
+     ],
+     [
+      70,
+      1.1
+     ],
+     [
+      95,
+      1.2
+     ],
+     [
+      120,
+      1.38
+     ],
+     [
+      140,
+      1.35
+     ],
+     [
+      165,
+      0.8
+     ],
+     [
+      200,
+      0.55
+     ],
+     [
+      280,
+      0.8
+     ]
+    ],
+    "lum_vs_hue": [
+     [
+      0.0,
+      12
+     ],
+     [
+      0.3,
+      10
+     ],
+     [
+      0.45,
+      6
+     ],
+     [
+      0.6,
+      2
+     ],
+     [
+      0.75,
+      -4
+     ],
+     [
+      0.9,
+      -10
+     ],
+     [
+      1.2,
+      -14
+     ]
+    ],
+    "hue_vs_hue": [
+     [
+      30,
+      4
+     ],
+     [
+      70,
+      4
+     ],
+     [
+      95,
+      -2
+     ],
+     [
+      110,
+      2
+     ],
+     [
+      125,
+      6
+     ],
+     [
+      140,
+      3
+     ],
+     [
+      165,
+      -10
+     ],
+     [
+      200,
+      -14
+     ],
+     [
+      280,
+      0
+     ]
+    ],
+    "sat_vs_sat_knee": 0.11,
+    "density": 0.7
+   },
+   "look": {
+    "midtones": [
+     0.004,
+     0.01,
+     -0.016
+    ]
+   },
+   "local": {
+    "light_lo": 0.3,
+    "light_hi": 1.6,
+    "light_tint": [
+     0.035,
+     0.016,
+     -0.035
+    ],
+    "light_lift": 0.09
+   },
+   "film": {
+    "bloom": 0.4,
+    "bloom_thr": 0.6,
+    "bloom_radius": 55,
+    "halation": 0.14,
+    "halation_thr": 0.7,
+    "halation_radius": 9
+   }
   }
  }
 }
