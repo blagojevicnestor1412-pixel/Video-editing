@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<title>DIARA za Barić - Instagram Story 1080x1920</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* 1080 x 1920. Grid: 96 px margins, 888 px measure, 8 px baseline unit.
+     One strong left axis; the logo is the only centred-weight element and
+     sits top-left with generous air. */
+  .poster { width: 1080px; height: 1920px; }
+  .m { position: absolute; left: 96px; right: 96px; }
+
+  .top      { top: 104px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .top .logo { width: 212px; }
+  .top .label { font-size: 21px; margin-top: 14px; text-align: right; line-height: 1.7; }
+
+  .hl       { top: 520px; }
+  .hl .headline { font-size: 172px; line-height: .86; margin-left: -8px; }
+
+  .deadline { top: 860px; display: flex; align-items: baseline; gap: 28px; }
+  .deadline .label { font-size: 23px; color: var(--ivory); }
+  .deadline .date { font-size: 92px; line-height: 1; }
+
+  .copy     { top: 1024px; width: 760px; }
+  .copy .body { font-size: 31px; line-height: 1.52; }
+
+  .heart    { top: 1306px; }
+  .together { position: absolute; left: 96px; top: 1446px; font-size: 74px; line-height: 1; }
+
+  .acc      { top: 1630px; }
+  .acc .label { font-size: 21px; }
+  .acc .account { display: block; font-size: 96px; line-height: 1; margin-top: 26px; margin-left: -5px; }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <div class="m top">
+    <img class="logo" src="assets/diara_logo.png" alt="DIARA Massage and Therapy">
+    <div class="label">Humanitarna<br>akcija</div>
+  </div>
+
+  <div class="m hl">
+    <h1 class="headline"><span class="line">DIARA</span><span class="line">ZA BARIĆ</span></h1>
+  </div>
+
+  <div class="m deadline">
+    <span class="label">Do srede,</span><span class="date">16.12.2026.</span>
+  </div>
+
+  <div class="m copy">
+    <p class="body">Celokupan prihod od masaža u&nbsp;salonu <strong>DIARA</strong>, zaključno sa sredom, biće doniran za pomoć povređenima i&nbsp;svima pogođenima tragedijom u&nbsp;Bariču.</p>
+  </div>
+
+  <div class="m heart">
+    <svg class="heartline" data-w="888" data-h="112" data-x="742" data-s="86" data-stroke="3.5"></svg>
+  </div>
+  <div class="together">Zajedno možemo pomoći.</div>
+
+  <div class="m acc">
+    <div class="label">Namenski račun&ensp;•&ensp;Crveni krst Srbije</div>
+    <div class="account">205<span class="hy">-</span>32824<span class="hy">-</span>71</div>
+  </div>
+
+</div>
+<script src="heart.js"></script>
+</body>
+</html>

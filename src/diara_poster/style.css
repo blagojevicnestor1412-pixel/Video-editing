@@ -1,0 +1,94 @@
+@import url(fonts.css);
+
+/* Brand palette - sampled / specified
+   emerald  #05251C  (logo paper reads #0B2A20-#06231A)
+   gold     #D4B36A  muted champagne gold for type accents
+   ivory    #F5EBDD
+   red      #A51D26  solidarity - one element only (the heart line) */
+:root {
+  --emerald: #05251C;
+  --gold: #D4B36A;
+  --ivory: #F5EBDD;
+  --ivory-2: rgba(245, 235, 221, .80);
+  --red: #A51D26;
+  --serif: 'EB Garamond', serif;
+  --sans: 'Inter', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body { background: var(--emerald); }
+
+.poster {
+  position: relative;
+  overflow: hidden;
+  background: var(--emerald);
+  color: var(--ivory);
+  font-family: var(--sans);
+  font-kerning: normal;
+  text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "kern", "liga";
+}
+
+/* --- type styles (two families only) --- */
+.label {                         /* tracked small caps line, sans */
+  font-family: var(--sans);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .22em;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.headline {
+  font-family: var(--serif);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ivory);
+  letter-spacing: .012em;
+  font-variant-numeric: lining-nums;
+}
+.headline .line { display: block; }
+.date {
+  font-family: var(--serif);
+  font-weight: 500;
+  color: var(--gold);
+  font-variant-numeric: lining-nums;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.body {
+  font-family: var(--sans);
+  font-weight: 400;
+  color: var(--ivory-2);
+  hyphens: manual;
+  text-wrap: pretty;
+}
+.body strong { font-weight: 500; color: var(--ivory); letter-spacing: .04em; }
+.together {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--ivory);
+  letter-spacing: .005em;
+  white-space: nowrap;
+}
+.account {
+  font-family: var(--sans);
+  font-weight: 500;
+  color: var(--ivory);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  user-select: all;
+}
+.rule { height: 1px; background: var(--gold); opacity: .45; }
+
+.heartline path {
+  fill: none;
+  stroke: var(--red);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.logo { display: block; height: auto; }
+.account .hy { margin: 0 -.05em; }
