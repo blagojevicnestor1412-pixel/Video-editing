@@ -3,9 +3,13 @@ TITL PROMPT - ANIMATED CAPTIONS (Premiere Pro 27)
 
 WHAT IS IN THIS FOLDER
   Titl_Prompt_Captions.xml                   Premiere sequence (File > Import)
-  Media/Titl_Prompt_Captions_4K_ProRes4444.mov
+  Media/Titl_Prompt_Captions_4K_ProRes4444_part1.mov   captions 1-26  (00:00:00:00 - 00:00:17:10)
+  Media/Titl_Prompt_Captions_4K_ProRes4444_part2.mov   captions 27-36 (00:00:17:10 - end)
                                              the caption layer: 2160x3840, 50 fps, transparent
-                                             background (alpha), full length 24.78 s, timecode 00:00:00:00
+                                             background (alpha), 24.78 s in total
+  The layer is split in two only because one file would be over the 500 MB upload limit. The split
+  sits in a pause (17.20 s) where no caption is on screen, and both parts are bit-exact pieces of
+  one render. It comes as two ZIPs: unzip BOTH into the same place, they fill the same folder.
   Not included: your "titl prompt.mp4". Copy it into the Media folder yourself.
 
   Same look as the CSS reel captions: Inter Display ExtraBold, white #FFFFFF, red #FF3038 with a
@@ -16,7 +20,8 @@ WHAT IS IN THIS FOLDER
 IMPORT
   1. Unpack so the paths are:
        C:\Titl_Prompt_Captions\Titl_Prompt_Captions.xml
-       C:\Titl_Prompt_Captions\Media\Titl_Prompt_Captions_4K_ProRes4444.mov
+       C:\Titl_Prompt_Captions\Media\Titl_Prompt_Captions_4K_ProRes4444_part1.mov
+       C:\Titl_Prompt_Captions\Media\Titl_Prompt_Captions_4K_ProRes4444_part2.mov
        C:\Titl_Prompt_Captions\Media\titl prompt.mp4      (your file)
      Then everything links by itself. If you put the folder somewhere else, Premiere asks for the
      files: click Locate and point it at the Media folder.
@@ -47,8 +52,8 @@ EDITING IN PREMIERE
 
 
 IF SOMETHING LOOKS WRONG
-  - Dark fringes around letters: right-click the .mov in the Project panel > Modify >
-    Interpret Footage > Alpha Channel: tick nothing (not Ignore, not Premultiplied). The file is
+  - Dark fringes around letters: select both .mov files in the Project panel, right-click > Modify >
+    Interpret Footage > Alpha Channel: tick nothing (not Ignore, not Premultiplied). The files are
     straight alpha.
   - Slow playback in 4K: set Playback Resolution to 1/2 or 1/4. Export always uses full resolution.
 

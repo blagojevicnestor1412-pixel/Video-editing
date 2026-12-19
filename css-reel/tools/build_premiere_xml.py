@@ -129,8 +129,10 @@ def atrack(items):
 
 
 def build(root, video_name=VIDEO_NAME, n=SEQ_FRAMES, data=None, caps_name=CAPS_NAME,
-          seq_name="CSS Reel - Captions + Film Burn (copy)", fx=True):
-    """fx=True adds the CSS reel's film burn (V2) and SFX (A2); without it the captions go on V2."""
+          seq_name="CSS Reel - Captions + Film Burn (copy)", fx=True, split_at=None):
+    """fx=True adds the CSS reel's film burn (V2) and SFX (A2); without it the captions go on V2.
+    split_at: the caption overlay was split there into <name>_part1.mov / _part2.mov (to stay
+    under an upload size limit); every caption clip then points at the part that holds it."""
     files = Files(root)
     _, chunks = load_chunks(data or os.path.join(HERE, "..", "data", "captions.json"))
     rnd = CaptionRenderer(chunks, W, H, FPS)
@@ -164,13 +166,21 @@ def build(root, video_name=VIDEO_NAME, n=SEQ_FRAMES, data=None, caps_name=CAPS_N
                    f"<in>{CUT_FRAME}</in><out>-1</out></marker>")
 
     # captions: one clip per caption, all cut from the one full-length overlay (timecode 00:00:00:00)
+    if split_at:
+        stem = caps_name[:-4] if caps_name.endswith(".mov") else caps_name
+        parts = [("file-3", "masterclip-3", f"{stem}_part1.mov", 0, split_at),
+                 ("file-5", "masterclip-5", f"{stem}_part2.mov", split_at, n)]
+    else:
+        parts = [("file-3", "masterclip-3", caps_name, 0, n)]
     caps = []
     for i, c in enumerate(chunks):
         a, b = rnd.chunk_frames(c)
         text = " ".join(w.text for w in c.words)
-        caps.append(clipitem(f"clipitem-cap{i + 1:02d}", f"CAP {i + 1:02d} {text}", "masterclip-3", n,
-                             a, b + 1, a, b + 1,
-                             files.ref("file-3", caps_name, n, 0, True, 0), alpha="straight"))
+        fid, master, name, p0, p1 = next(p for p in parts if p[3] <= a < p[4])
+        assert b < p1, f"caption {i + 1} spans the split at frame {p1}"
+        caps.append(clipitem(f"clipitem-cap{i + 1:02d}", f"CAP {i + 1:02d} {text}", master, p1 - p0,
+                             a, b + 1, a - p0, b + 1 - p0,
+                             files.ref(fid, name, p1 - p0, p0, True, 0), alpha="straight"))
     vtracks.append(vtrack(caps))
 
     outputs = ("<outputs>"
@@ -200,8 +210,9 @@ def main():
     ap.add_argument("--captions-mov", default=CAPS_NAME)
     ap.add_argument("--name", default="CSS Reel - Captions + Film Burn (copy)", help="sequence name")
     ap.add_argument("--no-fx", action="store_true", help="captions only: no film burn, no SFX")
+    ap.add_argument("--split-at", type=int, default=None, help="caption overlay split into _part1/_part2 here")
     a = ap.parse_args()
-    xml = build(a.root, a.video, a.frames, a.data, a.captions_mov, a.name, not a.no_fx)
+    xml = build(a.root, a.video, a.frames, a.data, a.captions_mov, a.name, not a.no_fx, a.split_at)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(xml)
     print("wrote", a.out)
