@@ -1,0 +1,63 @@
+CSS REEL - TITLOVI + FILM BURN (Premiere Pro 27)
+================================================
+
+U FOLDERU
+  CSS_Reel_Captions_FilmBurn.xml           sekvenca za Premiere (File > Import)
+  Media/CSS_Captions_4K_ProRes4444.mov     animirani titlovi, 2160x3840, 50 fps, providna pozadina (alfa),
+                                           cela dužina reela (17,02 s), timecode 00:00:00:00
+  Media/CSS_FilmBurn_Flash_4K_ProRes4444.mov   film burn / blic, 9 frejmova (1,42-1,60 s), alfa
+  Media/CSS_CameraShutter_SFX.wav          zvuk blica izvučen iz reference, 48 kHz / 24-bit
+
+  Nije uključeno: tvoj "aleksej reel pravi.mp4". Kopiraj ga sam u folder Media.
+
+
+UVOZ (5 minuta)
+  1. Raspakuj tako da putanje budu:
+       C:\CSS_Reel\CSS_Reel_Captions_FilmBurn.xml
+       C:\CSS_Reel\Media\... (tri fajla odozgo + tvoj aleksej reel pravi.mp4)
+     Tada se sve poveže samo. Ako staviš folder negde drugo, Premiere će pitati za fajlove:
+     Locate, pa pokaži na folder Media (ostali se nađu sami).
+  2. Otvori svoj projekat i odmah File > Save As pod novim imenom (npr. "... - novi titlovi").
+     Original ostaje netaknut.
+  3. File > Import > CSS_Reel_Captions_FilmBurn.xml.
+     Dobijaš novu sekvencu "CSS Reel - Captions + Film Burn (copy)":
+       V1  Original Video            (video koji si poslao, služi za sinhronizaciju)
+       V2  Film Burn / Camera Flash  (samo na prvom rezu: 00:00:01:21 - 00:00:01:29)
+       V3  Animated Captions         (30 klipova, svaki titl je poseban klip)
+       A1  Original Audio
+       A2  Extracted SFX             (počinje 00:00:01:22, udarac tačno na 00:00:01:23 = 1,46 s, nivo -10 dB)
+     Marker "CUT 1.46 s" stoji na prvom rezu.
+     V4 nije potreban: glow, blur i animacija su već u V3.
+  4. File > Save. To je tvoj .prproj.
+
+
+STAVLJANJE PREKO ČISTOG MONTAŽNOG MATERIJALA
+  Video koji si poslao ima stare titlove "upečene" u sliku, zato je na V1 samo kao vodič.
+
+  Varijanta A (najsigurnija, frejm-tačno):
+    u novoj sekvenci obriši klip na V1/A1 i na njihovo mesto prevuci svoju originalnu (čistu)
+    sekvencu iz Project panela, na 00:00:00:00. Sve ostalo ostaje na svom mestu.
+    (Pre toga u kopiji isključi ili obriši stare titlove.)
+
+  Varijanta B (paste u tvoju sekvencu):
+    desni klik na originalnu sekvencu > Duplicate, u kopiji obriši stare titlove.
+    U XML sekvenci selektuj sve klipove na V2, V3 i A2, Ctrl+C.
+    U kopiji uključi target samo na V2 (video) i A2 (audio), playhead na 00:00:00:09
+    (tu počinje prvi titl), Ctrl+V.
+    Provera: blic počinje na 00:00:01:21, prvi titl "Prošli CSS" na 00:00:00:09.
+
+
+AKO NEŠTO NE IZGLEDA DOBRO
+  - Tamne ivice oko slova: desni klik na .mov u Project panelu > Modify > Interpret Footage >
+    Alpha Channel: ništa ne štikliraj (ni Ignore, ni Premultiplied). Fajlovi su "straight" alfa.
+  - Sporo puštanje u 4K: Playback Resolution 1/2 ili 1/4. Na exportu je uvek puna rezolucija.
+  - SFX glasnije/tiše: klik na klip na A2 > Effect Controls > Volume > Level.
+  - Titl kasni/žuri: pomeri taj jedan klip na V3, ili ga skrati/obriši.
+    Animacija ide zajedno sa klipom.
+
+
+NAPOMENE
+  - Titlovi su iznad blica (V3 iznad V2), kao u referenci: tamo beli titl ostaje vidljiv kroz blic.
+  - Crveno (#FF3038) je samo na: CSS, pojas, 77 kilograma, Grand Prix-u, 500 evra,
+    20. februara, Smoothcomp-u. Sve ostalo je belo (#FFFFFF).
+  - Ništa nije eksportovano kao finalni video; tvoj originalni projekat i sekvenca se ne menjaju.

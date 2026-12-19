@@ -1,0 +1,361 @@
+{
+ "_comment": "Caption chunks for 'aleksej reel pravi.mp4' (2160x3840, 50 fps). Word start times (s) come from forced alignment of the speech (torchaudio MMS_FA). '*' after a word = emphasis (red #FF3038). Short function words (do, od, na, su) lead the following caption so every word stays on screen long enough to read. A chunk ends 0.08 s before the next chunk starts (reference: 2 empty frames at 25 fps), the last one when the picture cuts to black.",
+ "video": {
+  "width": 2160,
+  "height": 3840,
+  "fps": 50,
+  "duration_frames": 851,
+  "picture_black_from": 16.56
+ },
+ "chunks": [
+  {
+   "words": [
+    [
+     "Prošli",
+     0.2
+    ],
+    [
+     "CSS*",
+     0.441
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "sam",
+     0.761
+    ],
+    [
+     "osvojio",
+     0.881
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "pojas*",
+     1.162
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "do",
+     1.422
+    ],
+    [
+     "77*",
+     1.602
+    ],
+    [
+     "kilograma*",
+     2.163
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Ćao",
+     2.684
+    ],
+    [
+     "svima",
+     2.824
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "ja",
+     3.044
+    ],
+    [
+     "sam",
+     3.144
+    ],
+    [
+     "Aleksej",
+     3.265
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Nikolić",
+     3.565
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "i",
+     3.906
+    ],
+    [
+     "na",
+     3.966
+    ],
+    [
+     "sledećem",
+     4.066
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "CSS*",
+     4.486
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Grand*",
+     4.907
+    ],
+    [
+     "Prix-u*",
+     5.187
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "se",
+     5.408
+    ],
+    [
+     "takmičim",
+     5.628
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "u",
+     6.028
+    ],
+    [
+     "profesionalnoj",
+     6.069
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "kategoriji",
+     6.429
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "do",
+     6.87
+    ],
+    [
+     "77*",
+     7.07
+    ],
+    [
+     "kilograma*",
+     7.611
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Ovaj",
+     8.111
+    ],
+    [
+     "put",
+     8.292
+    ],
+    [
+     "za",
+     8.432
+    ],
+    [
+     "svaku",
+     8.512
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "profesionalnu",
+     8.732
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "kategoriju",
+     9.193
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "ima",
+     9.814
+    ],
+    [
+     "nagradni",
+     9.974
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "fond",
+     10.295
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "od",
+     10.595
+    ],
+    [
+     "500*",
+     10.755
+    ],
+    [
+     "evra*",
+     11.096
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Takmičenje",
+     11.356
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "se",
+     11.737
+    ],
+    [
+     "održava",
+     11.817
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "20.*",
+     12.397
+    ],
+    [
+     "februara*",
+     12.798
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "u",
+     13.279
+    ],
+    [
+     "hali",
+     13.399
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Slodes",
+     13.679
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Prijave",
+     14.22
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "su",
+     14.48
+    ],
+    [
+     "otvorene",
+     14.581
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "na",
+     14.801
+    ],
+    [
+     "Smoothcomp-u*",
+     14.861
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "Dođite",
+     15.422
+    ]
+   ]
+  },
+  {
+   "words": [
+    [
+     "i",
+     15.983
+    ],
+    [
+     "vidimo",
+     16.043
+    ],
+    [
+     "se",
+     16.323
+    ]
+   ],
+   "end": 16.56
+  }
+ ]
+}
