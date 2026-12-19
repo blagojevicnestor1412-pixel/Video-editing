@@ -9,6 +9,7 @@ Style measured frame by frame from the reference (first 4.8 s):
     0.12 s ("letter spacing in"), then cuts; 0.08 s empty gap before the next caption
   * soft white bloom around white words, stronger glow around emphasised words
   * the reference emphasis colour is replaced by red #FF3038 with a subtle red glow
+    (STYLE['red'] / render_captions.py --emph-color; the titl captions use sage green #A1B788)
 
 All sizes are relative to the frame height so the same style renders at any resolution.
 """

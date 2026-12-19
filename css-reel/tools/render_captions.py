@@ -1,6 +1,6 @@
 """Render the animated captions as a 4K ProRes 4444 overlay with alpha (straight), BT.709.
 
-usage: python3 render_captions.py OUT.mov [--first N --last M]
+usage: python3 render_captions.py OUT.mov [--first N --last M] [--emph-color RRGGBB]
 """
 import argparse
 import os
@@ -23,11 +23,17 @@ def main():
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--last", type=int, default=None)
     ap.add_argument("--title", default="CSS Reel - Animated Captions")
+    ap.add_argument("--emph-color", default=None,
+                    help="hex colour for emphasised words and their glow (default: red #FF3038)")
     a = ap.parse_args()
+    style = {}
+    if a.emph_color:
+        h = a.emph_color.lstrip("#")
+        style["red"] = tuple(int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
     video, chunks = load_chunks(a.data)
     W, H, fps, n = video["width"], video["height"], video["fps"], video["duration_frames"]
     last = n - 1 if a.last is None else a.last
-    r = CaptionRenderer(chunks, W, H, fps)
+    r = CaptionRenderer(chunks, W, H, fps, style=style)
     cmd = ["ffmpeg", "-v", "error", "-y",
            "-f", "rawvideo", "-pix_fmt", "rgba64le", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
            "-vf", "scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuva444p10le",
