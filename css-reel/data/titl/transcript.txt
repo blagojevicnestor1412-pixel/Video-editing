@@ -1,0 +1,13 @@
+# Transcript of 'titl prompt.mp4' (Serbian, Latin script), checked word by word against the audio.
+# Format: window_start window_end | words
+#   '/'      separates captions (pages)
+#   '*'      after a word = highlighted red (#FF3038)
+#   '{...}'  acoustic spelling used only for the aligner (English/brand words as pronounced)
+#   '[s]'    after a page = the page ends this many seconds after its last word (a pause follows)
+0.00 6.20 | Ko hoće / da vidi / pravo* klanje* / za 500{pesto}* evra* / neka dođe / 20.{dvajstog}* februara* / ljudi / Ja sam Aleksa / Mišeljić / i predstavljam / Thunder{tander}* Top* Team{tim}*
+6.05 9.35 | Takmičim / se u profesionalnoj / kategoriji / do 91{devedeset jedno}* kilo*
+9.35 16.80 | CSS{si es es}* / je Grand{gran}* Prix{pri}* / takmičenje / submission{submišn}* only{onli}* / round{raund} robin / format / znači imaš / više borbi / više prilike / da pokažeš / šta umeš
+17.00 20.40 | Gledaoci ulaze / besplatno* / a prijave / su na Smoothcomp-u{smutkompu}*
+20.20 22.85 | Vidimo / se 20.{dvajstog}* februara* / u hali / Slodes
+22.75 23.50 | Bam
+23.45 24.78 | Ovo je brutalno*

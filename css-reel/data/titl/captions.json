@@ -1,0 +1,617 @@
+{
+ "_comment": "Caption pages for the video. Word start times (s) come from forced alignment of the speech (torchaudio MMS_FA). '*' after a word = emphasis (red #FF3038). A page lasts until the next one starts; across a pause longer than 0.45 s it ends 0.3 s after its last word ('end').",
+ "video": {
+  "width": 2160,
+  "height": 3840,
+  "fps": 50.0,
+  "duration_frames": 1239
+ },
+ "chunks": [
+  {
+   "words": [
+    [
+     "Ko",
+     0.401
+    ],
+    [
+     "hoće",
+     0.522
+    ]
+   ],
+   "spoken_end": 0.742,
+   "scores": [
+    0.981,
+    0.922
+   ]
+  },
+  {
+   "words": [
+    [
+     "da",
+     0.783
+    ],
+    [
+     "vidi",
+     0.843
+    ]
+   ],
+   "spoken_end": 1.003,
+   "scores": [
+    0.985,
+    0.998
+   ]
+  },
+  {
+   "words": [
+    [
+     "pravo*",
+     1.043
+    ],
+    [
+     "klanje*",
+     1.304
+    ]
+   ],
+   "spoken_end": 1.545,
+   "scores": [
+    0.944,
+    0.829
+   ]
+  },
+  {
+   "words": [
+    [
+     "za",
+     1.585
+    ],
+    [
+     "500*",
+     1.726
+    ],
+    [
+     "evra*",
+     2.027
+    ]
+   ],
+   "spoken_end": 2.227,
+   "scores": [
+    0.993,
+    0.002,
+    0.834
+   ]
+  },
+  {
+   "words": [
+    [
+     "neka",
+     2.287
+    ],
+    [
+     "dođe",
+     2.488
+    ]
+   ],
+   "spoken_end": 2.689,
+   "scores": [
+    0.968,
+    0.906
+   ]
+  },
+  {
+   "words": [
+    [
+     "20.*",
+     2.749
+    ],
+    [
+     "februara*",
+     3.271
+    ]
+   ],
+   "spoken_end": 3.672,
+   "scores": [
+    0.096,
+    0.993
+   ]
+  },
+  {
+   "words": [
+    [
+     "ljudi",
+     3.712
+    ]
+   ],
+   "spoken_end": 3.893,
+   "scores": [
+    0.947
+   ]
+  },
+  {
+   "words": [
+    [
+     "Ja",
+     3.933
+    ],
+    [
+     "sam",
+     4.053
+    ],
+    [
+     "Aleksa",
+     4.234
+    ]
+   ],
+   "spoken_end": 4.515,
+   "scores": [
+    0.756,
+    0.877,
+    0.767
+   ]
+  },
+  {
+   "words": [
+    [
+     "Mišeljić",
+     4.535
+    ]
+   ],
+   "spoken_end": 4.936,
+   "scores": [
+    0.64
+   ]
+  },
+  {
+   "words": [
+    [
+     "i",
+     4.996
+    ],
+    [
+     "predstavljam",
+     5.056
+    ]
+   ],
+   "spoken_end": 5.438,
+   "scores": [
+    0.985,
+    0.983
+   ]
+  },
+  {
+   "words": [
+    [
+     "Thunder*",
+     5.478
+    ],
+    [
+     "Top*",
+     5.799
+    ],
+    [
+     "Team*",
+     6.019
+    ]
+   ],
+   "spoken_end": 6.16,
+   "scores": [
+    0.792,
+    0.938,
+    0.957
+   ]
+  },
+  {
+   "words": [
+    [
+     "Takmičim",
+     6.291
+    ]
+   ],
+   "spoken_end": 6.654,
+   "scores": [
+    0.507
+   ]
+  },
+  {
+   "words": [
+    [
+     "se",
+     6.714
+    ],
+    [
+     "u",
+     6.875
+    ],
+    [
+     "profesionalnoj",
+     7.056
+    ]
+   ],
+   "spoken_end": 7.559,
+   "scores": [
+    0.655,
+    0.859,
+    0.677
+   ]
+  },
+  {
+   "words": [
+    [
+     "kategoriji",
+     7.559
+    ]
+   ],
+   "spoken_end": 8.042,
+   "scores": [
+    0.859
+   ]
+  },
+  {
+   "words": [
+    [
+     "do",
+     8.082
+    ],
+    [
+     "91*",
+     8.203
+    ],
+    [
+     "kilo*",
+     9.008
+    ]
+   ],
+   "spoken_end": 9.229,
+   "scores": [
+    0.952,
+    0.004,
+    0.423
+   ],
+   "end": 9.529
+  },
+  {
+   "words": [
+    [
+     "CSS*",
+     9.871
+    ]
+   ],
+   "spoken_end": 10.271,
+   "scores": [
+    0.557
+   ]
+  },
+  {
+   "words": [
+    [
+     "je",
+     10.311
+    ],
+    [
+     "Grand*",
+     10.431
+    ],
+    [
+     "Prix*",
+     10.792
+    ]
+   ],
+   "spoken_end": 10.952,
+   "scores": [
+    0.62,
+    0.994,
+    0.985
+   ]
+  },
+  {
+   "words": [
+    [
+     "takmičenje",
+     11.233
+    ]
+   ],
+   "spoken_end": 11.813,
+   "scores": [
+    0.952
+   ]
+  },
+  {
+   "words": [
+    [
+     "submission*",
+     11.893
+    ],
+    [
+     "only*",
+     12.274
+    ]
+   ],
+   "spoken_end": 12.694,
+   "scores": [
+    0.728,
+    0.871
+   ]
+  },
+  {
+   "words": [
+    [
+     "round",
+     12.895
+    ],
+    [
+     "robin",
+     13.135
+    ]
+   ],
+   "spoken_end": 13.375,
+   "scores": [
+    0.751,
+    0.986
+   ]
+  },
+  {
+   "words": [
+    [
+     "format",
+     13.415
+    ]
+   ],
+   "spoken_end": 13.776,
+   "scores": [
+    0.998
+   ]
+  },
+  {
+   "words": [
+    [
+     "znači",
+     13.876
+    ],
+    [
+     "imaš",
+     14.116
+    ]
+   ],
+   "spoken_end": 14.277,
+   "scores": [
+    0.994,
+    0.994
+   ]
+  },
+  {
+   "words": [
+    [
+     "više",
+     14.497
+    ],
+    [
+     "borbi",
+     14.777
+    ]
+   ],
+   "spoken_end": 15.038,
+   "scores": [
+    0.998,
+    0.989
+   ]
+  },
+  {
+   "words": [
+    [
+     "više",
+     15.078
+    ],
+    [
+     "prilike",
+     15.298
+    ]
+   ],
+   "spoken_end": 15.578,
+   "scores": [
+    0.991,
+    0.943
+   ]
+  },
+  {
+   "words": [
+    [
+     "da",
+     15.618
+    ],
+    [
+     "pokažeš",
+     15.739
+    ]
+   ],
+   "spoken_end": 16.099,
+   "scores": [
+    0.993,
+    0.964
+   ]
+  },
+  {
+   "words": [
+    [
+     "šta",
+     16.239
+    ],
+    [
+     "umeš",
+     16.46
+    ]
+   ],
+   "spoken_end": 16.72,
+   "scores": [
+    0.954,
+    0.987
+   ],
+   "end": 17.02
+  },
+  {
+   "words": [
+    [
+     "Gledaoci",
+     17.422
+    ],
+    [
+     "ulaze",
+     17.825
+    ]
+   ],
+   "spoken_end": 18.066,
+   "scores": [
+    0.872,
+    0.965
+   ]
+  },
+  {
+   "words": [
+    [
+     "besplatno*",
+     18.127
+    ]
+   ],
+   "spoken_end": 18.69,
+   "scores": [
+    0.923
+   ]
+  },
+  {
+   "words": [
+    [
+     "a",
+     19.112
+    ],
+    [
+     "prijave",
+     19.213
+    ]
+   ],
+   "spoken_end": 19.454,
+   "scores": [
+    0.997,
+    0.932
+   ]
+  },
+  {
+   "words": [
+    [
+     "su",
+     19.495
+    ],
+    [
+     "na",
+     19.615
+    ],
+    [
+     "Smoothcomp-u*",
+     19.716
+    ]
+   ],
+   "spoken_end": 20.299,
+   "scores": [
+    0.99,
+    0.997,
+    0.979
+   ]
+  },
+  {
+   "words": [
+    [
+     "Vidimo",
+     20.381
+    ]
+   ],
+   "spoken_end": 20.602,
+   "scores": [
+    0.995
+   ]
+  },
+  {
+   "words": [
+    [
+     "se",
+     20.682
+    ],
+    [
+     "20.*",
+     20.782
+    ],
+    [
+     "februara*",
+     21.324
+    ]
+   ],
+   "spoken_end": 21.786,
+   "scores": [
+    0.953,
+    0.009,
+    0.816
+   ]
+  },
+  {
+   "words": [
+    [
+     "u",
+     21.906
+    ],
+    [
+     "hali",
+     22.107
+    ]
+   ],
+   "spoken_end": 22.328,
+   "scores": [
+    0.989,
+    0.949
+   ]
+  },
+  {
+   "words": [
+    [
+     "Slodes",
+     22.368
+    ]
+   ],
+   "spoken_end": 22.75,
+   "scores": [
+    0.976
+   ]
+  },
+  {
+   "words": [
+    [
+     "Bam",
+     23.014
+    ]
+   ],
+   "spoken_end": 23.318,
+   "scores": [
+    0.511
+   ],
+   "end": 23.618
+  },
+  {
+   "words": [
+    [
+     "Ovo",
+     23.913
+    ],
+    [
+     "je",
+     24.115
+    ],
+    [
+     "brutalno*",
+     24.175
+    ]
+   ],
+   "spoken_end": 24.76,
+   "scores": [
+    0.589,
+    0.214,
+    0.492
+   ],
+   "end": 24.78
+  }
+ ]
+}

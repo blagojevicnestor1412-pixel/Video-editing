@@ -1,5 +1,5 @@
 # large rendered media: delivered separately, rebuilt with tools/render_captions.py and tools/film_burn.py
-deliverables/CSS_Reel_Premiere/Media/*.mov
+deliverables/*/Media/*.mov
 __pycache__/
 *.pyc
 deliverables/*.zip

@@ -13,6 +13,9 @@ Tracks (as asked):
                                 the file) lands on 1.46 s = first frame of the new shot; -10 dB
 
 usage: python3 build_premiere_xml.py OUT.xml [--root C:/CSS_Reel]
+       captions-only sequence for another video (V1 video, V2 captions, A1 audio):
+       python3 build_premiere_xml.py OUT.xml --no-fx --root C:/Titl_Captions --video "titl prompt.mp4" \
+           --frames 1239 --data ../data/titl/captions.json --captions-mov X.mov --name "..."
 """
 import argparse
 import math
@@ -125,58 +128,64 @@ def atrack(items):
             + "<enabled>TRUE</enabled><locked>FALSE</locked></track>")
 
 
-def build(root):
+def build(root, video_name=VIDEO_NAME, n=SEQ_FRAMES, data=None, caps_name=CAPS_NAME,
+          seq_name="CSS Reel - Captions + Film Burn (copy)", fx=True):
+    """fx=True adds the CSS reel's film burn (V2) and SFX (A2); without it the captions go on V2."""
     files = Files(root)
-    _, chunks = load_chunks(os.path.join(HERE, "..", "data", "captions.json"))
+    _, chunks = load_chunks(data or os.path.join(HERE, "..", "data", "captions.json"))
     rnd = CaptionRenderer(chunks, W, H, FPS)
 
     # V1 + A1: the sent edit, linked like a normal A/V clip
-    v1 = clipitem("clipitem-v1", VIDEO_NAME, "masterclip-1", SEQ_FRAMES, 0, SEQ_FRAMES, 0, SEQ_FRAMES,
-                  files.ref("file-1", VIDEO_NAME, SEQ_FRAMES, 0, True, 16),
+    v1 = clipitem("clipitem-v1", video_name, "masterclip-1", n, 0, n, 0, n,
+                  files.ref("file-1", video_name, n, 0, True, 16),
                   extra=link("clipitem-v1", "video", 1, 1) + link("clipitem-a1", "audio", 1, 1, 1))
-    a1 = clipitem("clipitem-a1", VIDEO_NAME, "masterclip-1", SEQ_FRAMES, 0, SEQ_FRAMES, 0, SEQ_FRAMES,
-                  files.ref("file-1", VIDEO_NAME, SEQ_FRAMES, 0, True, 16), video=False,
+    a1 = clipitem("clipitem-a1", video_name, "masterclip-1", n, 0, n, 0, n,
+                  files.ref("file-1", video_name, n, 0, True, 16), video=False,
                   channel_type="stereo",
                   extra="<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>"
                         + link("clipitem-v1", "video", 1, 1) + link("clipitem-a1", "audio", 1, 1, 1))
 
-    # V2: film burn / camera flash, only on the first cut
-    v2 = clipitem("clipitem-burn", "Film Burn / Camera Flash", "masterclip-2", BURN_FRAMES,
-                  BURN_START, BURN_START + BURN_FRAMES, 0, BURN_FRAMES,
-                  files.ref("file-2", BURN_NAME, BURN_FRAMES, BURN_START, True, 0), alpha="straight")
+    vtracks, atracks, markers = [vtrack([v1])], [atrack([a1])], ""
+    if fx:
+        # V2: film burn / camera flash, only on the first cut
+        vtracks.append(vtrack([clipitem(
+            "clipitem-burn", "Film Burn / Camera Flash", "masterclip-2", BURN_FRAMES,
+            BURN_START, BURN_START + BURN_FRAMES, 0, BURN_FRAMES,
+            files.ref("file-2", BURN_NAME, BURN_FRAMES, BURN_START, True, 0), alpha="straight")]))
+        # A2: the camera-shutter hit from the reference
+        atracks.append(atrack([clipitem(
+            "clipitem-sfx", "Camera Shutter SFX (reference)", "masterclip-4", SFX_FRAMES,
+            SFX_START, SFX_START + SFX_FRAMES, 0, SFX_FRAMES,
+            files.ref("file-4", SFX_NAME, SFX_FRAMES, 0, False, 24), video=False, channel_type="stereo",
+            extra="<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>"
+                  + audio_level(SFX_GAIN_DB))]))
+        markers = (f"<marker><comment>Film burn / camera flash + SFX hit on the first cut "
+                   f"(leak 1.42 s, cut 1.46 s, gone 1.60 s)</comment><name>CUT 1.46 s</name>"
+                   f"<in>{CUT_FRAME}</in><out>-1</out></marker>")
 
-    # V3: one clip per caption, all cut from the one full-length overlay (timecode 00:00:00:00)
-    v3 = []
+    # captions: one clip per caption, all cut from the one full-length overlay (timecode 00:00:00:00)
+    caps = []
     for i, c in enumerate(chunks):
         a, b = rnd.chunk_frames(c)
         text = " ".join(w.text for w in c.words)
-        v3.append(clipitem(f"clipitem-cap{i + 1:02d}", f"CAP {i + 1:02d} {text}", "masterclip-3", SEQ_FRAMES,
-                           a, b + 1, a, b + 1,
-                           files.ref("file-3", CAPS_NAME, SEQ_FRAMES, 0, True, 0), alpha="straight"))
-
-    # A2: the camera-shutter hit from the reference
-    a2 = clipitem("clipitem-sfx", "Camera Shutter SFX (reference)", "masterclip-4", SFX_FRAMES,
-                  SFX_START, SFX_START + SFX_FRAMES, 0, SFX_FRAMES,
-                  files.ref("file-4", SFX_NAME, SFX_FRAMES, 0, False, 24), video=False, channel_type="stereo",
-                  extra="<sourcetrack><mediatype>audio</mediatype><trackindex>1</trackindex></sourcetrack>"
-                        + audio_level(SFX_GAIN_DB))
+        caps.append(clipitem(f"clipitem-cap{i + 1:02d}", f"CAP {i + 1:02d} {text}", "masterclip-3", n,
+                             a, b + 1, a, b + 1,
+                             files.ref("file-3", caps_name, n, 0, True, 0), alpha="straight"))
+    vtracks.append(vtrack(caps))
 
     outputs = ("<outputs>"
                "<group><index>1</index><numchannels>1</numchannels><downmix>0</downmix>"
                "<channel><index>1</index></channel></group>"
                "<group><index>2</index><numchannels>1</numchannels><downmix>0</downmix>"
                "<channel><index>2</index></channel></group></outputs>")
-    markers = (f"<marker><comment>Film burn / camera flash + SFX hit on the first cut "
-               f"(leak 1.42 s, cut 1.46 s, gone 1.60 s)</comment><name>CUT 1.46 s</name>"
-               f"<in>{CUT_FRAME}</in><out>-1</out></marker>")
     seq = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">'
-           f'<sequence id="sequence-1"><uuid>{uuid.uuid5(uuid.NAMESPACE_URL, "css-reel-captions-burn")}</uuid>'
-           f"<duration>{SEQ_FRAMES}</duration>{rate()}<name>CSS Reel - Captions + Film Burn (copy)</name>"
+           f'<sequence id="sequence-1"><uuid>{uuid.uuid5(uuid.NAMESPACE_URL, "css-reel-captions-burn" if fx else seq_name)}</uuid>'
+           f"<duration>{n}</duration>{rate()}<name>{escape(seq_name)}</name>"
            "<media><video><format>" + video_chars() + "</format>"
-           + vtrack([v1]) + vtrack([v2]) + vtrack(v3) + "</video>"
+           + "".join(vtracks) + "</video>"
            "<audio><numOutputChannels>2</numOutputChannels><format><samplecharacteristics>"
            "<depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format>"
-           + outputs + atrack([a1]) + atrack([a2]) + "</audio></media>"
+           + outputs + "".join(atracks) + "</audio></media>"
            + timecode(0) + markers + "</sequence></xmeml>\n")
     return seq
 
@@ -185,8 +194,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--root", default="C:/CSS_Reel", help="folder the delivery is unpacked to")
+    ap.add_argument("--video", default=VIDEO_NAME, help="file name of the edit on V1/A1")
+    ap.add_argument("--frames", type=int, default=SEQ_FRAMES)
+    ap.add_argument("--data", default=None, help="captions JSON (default data/captions.json)")
+    ap.add_argument("--captions-mov", default=CAPS_NAME)
+    ap.add_argument("--name", default="CSS Reel - Captions + Film Burn (copy)", help="sequence name")
+    ap.add_argument("--no-fx", action="store_true", help="captions only: no film burn, no SFX")
     a = ap.parse_args()
-    xml = build(a.root)
+    xml = build(a.root, a.video, a.frames, a.data, a.captions_mov, a.name, not a.no_fx)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(xml)
     print("wrote", a.out)

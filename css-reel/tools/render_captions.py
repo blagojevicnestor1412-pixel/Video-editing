@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--data", default=os.path.join(ROOT, "data", "captions.json"))
     ap.add_argument("--first", type=int, default=0)
     ap.add_argument("--last", type=int, default=None)
+    ap.add_argument("--title", default="CSS Reel - Animated Captions")
     a = ap.parse_args()
     video, chunks = load_chunks(a.data)
     W, H, fps, n = video["width"], video["height"], video["fps"], video["duration_frames"]
@@ -33,7 +34,7 @@ def main():
            "-c:v", "prores_ks", "-profile:v", "4444", "-alpha_bits", "16", "-vendor", "apl0",
            "-qscale:v", "4", "-bits_per_mb", "8000",
            "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",
-           "-timecode", "00:00:00:00", "-metadata", "title=CSS Reel - Animated Captions",
+           "-timecode", "00:00:00:00", "-metadata", f"title={a.title}",
            a.out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     buf = np.zeros((H, W, 4), np.uint16)
