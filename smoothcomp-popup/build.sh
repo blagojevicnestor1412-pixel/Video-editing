@@ -34,4 +34,11 @@ ffmpeg -hide_banner -y -loglevel error -loop 1 -framerate 25 -t 3.12 -i "$BUILD/
 [2:a]adelay=600|600,apad[au]" \
   -map "[v]" -map "[au]" -t 3.12 -c:v libx264 -crf 14 -preset slow -tune animation -r 25 \
   -c:a aac -b:a 256k -movflags +faststart "$MP4"
+echo "== dark-side version, cropped to the logo's maximum extent (1104 px box)"
+python3 src/dark_crop_bg.py "$BUILD/dark_crop_bg.png" 528 1104
+ffmpeg -hide_banner -y -loglevel error -loop 1 -framerate 25 -t 3.12 -i "$BUILD/dark_crop_bg.png" -i "$MOV" -i "$WAV" \
+  -filter_complex "[1:v]crop=1104:1104:528:528,format=yuva444p12le,setpts=PTS+0.6/TB[l];[0:v]format=yuv444p12le[bg];\
+[bg][l]overlay=0:0:eof_action=pass:format=yuv444p10,scale=1080:1080:flags=lanczos,format=yuv420p[v];[2:a]adelay=600|600,apad[au]" \
+  -map "[v]" -map "[au]" -t 3.12 -c:v libx264 -crf 12 -preset slow -tune animation -r 25 \
+  -c:a aac -b:a 256k -movflags +faststart "$OUT/Smoothcomp_PopUp_DARK_cropped_1080x1080.mp4"
 ls -la "$OUT"
