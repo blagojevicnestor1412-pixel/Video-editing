@@ -240,11 +240,13 @@ def sfx():
     s.add(e["rr_in"], whoosh(.36, 5000, 350, .55, (.6, -.2)), .5); s.add(e["rr"], thud(), .5)
     sc = (0, 3, 7, 10, 12, 15)
     for i in range(6): s.add(e["rr"] + .06 + i * .075, bell(523.25 * 2 ** (sc[i] / 12), .5, 9), .12, np.sin(i * 1.05) * .7)
+    s.add(e["rr"] + .52, whoosh(.90, 900, 3200, .55, (.1, -.1)), .10)            # the light running round the circle
+    for i, f in enumerate((.30, .41, .50, .59, .70)): s.add(e["rr"] + .50 + .95 * f, bell(1046.5 * 2 ** (sc[i] / 12), .3, 14), .055, np.sin((i + 1) * 1.05) * .7)
     for i in range(6): s.add(e["edges"] + i * .095, whoosh(.12, 2500, 9000, .5, (0, np.sin(i * 1.05))), .16); s.add(e["edges"] + .07 + i * .095, bell(698.46 * 2 ** (sc[i] / 12), .5, 8), .14, np.sin(i * 1.05) * .7)
     for i in range(9): s.add(e["all"] + .02 + i * .042, tick(2200 + 170 * i, .02), .14, np.sin(i * 2.1) * .8)
     s.add(e["rr_out"] - .46, riser(.46, 400, 8000), .34); s.add(e["rr_out"], boom(1.6, 40, .4), .5); s.add(e["rr_out"] - .08, whoosh(.4, 6000, 300, .25), .45)
     s.add(e["ticket"] - .55, riser(.55), .30); s.add(e["ticket"] - .28, whoosh(.40, 400, 5000, .68, (.8, 0)), .5); s.add(e["ticket"], paper(), .40); s.add(e["ticket"], thud(), .4)
-    s.add(e["stamp"], imp, .62); s.add(e["stamp"], thud(), .9); s.add(e["stamp"] + .12, paper(.16), .25)
+    s.add(e["stamp"], imp, .62); s.add(e["stamp"], thud(), .9); s.add(e["stamp"] + .10, paper(.20), .28); s.add(e["stamp"] + .22, paper(.22), .16, -.5); s.add(e["stamp"] + .34, paper(.22), .13, .5)
     s.add(17.62, paper(.25), .34); s.add(17.66, whoosh(.3, 500, 4500, .5, (0, .8)), .35)
     s.add(e["search"] - .06, whoosh(.24, 700, 3800, .5, (-.6, 0)), .28)
     t0, t1 = e["type"]
@@ -253,6 +255,7 @@ def sfx():
     s.add(e["date"] - .30, whoosh(.36, 400, 5000, .75), .42); s.add(e["date"], imp, .62); s.add(e["date"], clang(230), .5)
     for i in range(6): s.add(e["date"] - .16 + i * .028, flap(), .28, -.4 + i * .15)
     t = T(.36); s.add(e["pin"], sweep_sine(1500 * np.exp(-t * 3.0) + 260, np.minimum(t / .03, 1) * .5) * np.linspace(1, .5, len(t)), .10)
+    for i in range(6): s.add(e["hall"] - .36 + i * .030, flap(), .26, -.4 + i * .15)
     s.add(e["hall"], imp, .60); s.add(e["hall"], clang(174), .52); s.add(e["hall"] + .12, bell(392, .8), .10)
     s.add(e["bam"] - .62, riser(.61, 250, 10000), .50); s.add(e["bam"] - .22, whoosh(.24, 300, 5000, .8), .5)
     s.add(e["bam"], boom(2.4, 34, 1.0), 1.15); s.add(e["bam"], subdrop(1.5), .9); s.add(e["bam"] - .004, glass(), .55); s.add(e["bam"], clang(120, 1.2), .5)
@@ -296,10 +299,11 @@ if __name__ == "__main__":
     mu *= 10 ** (-9.5 * env / 20)[:, None]; fx *= 10 ** (-3.0 * env / 20)[:, None]
     # keep the vocal band clear while someone speaks
     mid = sosfiltfilt(butter(2, [900 / 24000, 4200 / 24000], "bandpass", output="sos"), mu, axis=0); mu -= mid * (.45 * env)[:, None]
+    sf.write(out + "/_fx.wav", fx, SR, subtype="FLOAT"); subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out + "/_fx.wav", "-af", "alimiter=limit=0.62:attack=1:release=80:level=0", "-c:a", "pcm_f32le", out + "/_fxl.wav"], check=True); fx = sf.read(out + "/_fxl.wav")[0][:len(sp)]
     mix = sp + mu + fx
     sf.write(out + "/mix_raw.wav", mix, SR, subtype="FLOAT"); i, _ = lufs(out + "/mix_raw.wav"); g = 10 ** ((-13.6 - i) / 20)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out + "/mix_raw.wav", "-af", f"volume={g:.5f},aresample=192000,alimiter=limit=0.84:attack=1.5:release=60:level=0,aresample={SR}", "-c:a", "pcm_s24le", out + "/mix.wav"], check=True)
     for n, x in (("speech", sp), ("music", mu), ("sfx", fx)): sf.write(f"{out}/{n}.wav", np.clip(x * g, -1, 1), SR, subtype="PCM_24")
     print("mix LUFS / peak dBTP", lufs(out + "/mix.wav"), "| stems", {n: lufs(f"{out}/{n}.wav") for n in ("speech", "music", "sfx")})
     print("speech over music+sfx while speaking: %.1f dB" % (10 * np.log10((sp[env > .5] ** 2).mean() / ((mu + fx)[env > .5] ** 2).mean())))
-    for f in ("_sp.wav", "mix_raw.wav"): os.remove(f"{out}/{f}")
+    for f in ("_sp.wav", "_fx.wav", "_fxl.wav", "mix_raw.wav"): os.remove(f"{out}/{f}")

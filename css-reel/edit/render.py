@@ -1,14 +1,14 @@
 """Compositor. Every output frame is built as three layers that add up to the final picture:
    plate (graded footage + camera + transitions)  <  gfx (alpha)  <  captions (alpha)
 
-preview: python3 render.py WORK --prev --frames 40,55,70 --sheet out.png      (540x960)
-range:   python3 render.py WORK --range 0 300 --out DIR [--prev]              (final.mov plate.mov gfx.mov caps.mov)
+output is 1080x1920; --uhd gives 2160x3840, --prev 540x960
+preview: python3 render.py WORK --prev --frames 40,55,70 --sheet out.png
+range:   python3 render.py WORK --range 0 300 --out DIR [--prev]              [--layers]   (final / plate / gfx .mov chunks)
 """
 import argparse, math, os, subprocess, sys
 import cv2
 import numpy as np
 import skia
-from scipy.spatial import Voronoi
 import mg
 from mg import E, u01, oexpo, iexpo, ocubic, icubic, oquint, io, oback, spring, lerp
 from timeline import AROLL, FPS, HERE, N, b
@@ -55,6 +55,13 @@ def shot(t):
 
 HITS = [(E["slash"], 24, 1), (E["five"][0], 13, 2), (E["five"][2], 7, 3), (E["flip"], 13, 4), (E["freeze"], 10, 5), (E["floor1"][0], 9, 6), (E["floor1"][1], 9, 7), (E["floor1"][2], 11, 8),
         (E["floor2"], 17, 9), (E["kilo"], 18, 10), (E["grand"], 19, 11), (E["prix"], 21, 12), (E["cut2"], 16, 13), (E["rr_out"], 9, 14), (E["ticket"], 6, 15), (E["stamp"], 19, 16), (E["date"], 16, 17), (E["hall"], 19, 18), (E["bam"], 46, 19), (E["brutal"], 17, 20)]
+JUMP = sorted([h[0] for h in HITS] + [2.0, E["insert"]])
+def side(t, q):
+    """keep a blur sample q on the same side of any hit or punch-in as the frame time t"""
+    for j in JUMP:
+        if q < j <= t: q = j
+        elif t < j <= q: q = j - 1e-6
+    return q
 def shake(t):
     x = y = r = 0
     for t0, a, s in HITS:
@@ -65,8 +72,8 @@ def shake(t):
 
 
 class Scene:
-    def __init__(s, work, prev):
-        s.work, s.prev = work, prev; s.k = .5 if prev else 2.0; s.W, s.H = int(1080 * s.k), int(1920 * s.k); s.dir = f"{work}/frames/" + ("prev" if prev else "full")
+    def __init__(s, work, prev, k=1.0):
+        s.work, s.prev = work, prev; s.k = .5 if prev else k; s.W, s.H = int(1080 * s.k), int(1920 * s.k); s.dir = f"{work}/frames/" + ("prev" if prev else "full")
         s.S, s.Si = np.diag([s.k, s.k, 1.0]), np.diag([1 / s.k, 1 / s.k, 1.0]); s.cache = {}
         tr = np.load(work + "/track.npz"); s.tr = {k: tr[k] for k in tr.files}; lg = np.load(work + "/logo.npy"); s.logo = lambda n: (np.interp(n, lg[:, 0], cv2.GaussianBlur(lg[:, 1:2], (1, 5), 0)[:, 0]), np.interp(n, lg[:, 0], cv2.GaussianBlur(lg[:, 2:3], (1, 5), 0)[:, 0]))
         v, ch = load_chunks(HERE + "/captions_edit.json"); s.caps = CaptionRenderer(ch, s.W, s.H, FPS, style={"red": (0xA1 / 255, 0xB7 / 255, 0x88 / 255)})
@@ -79,10 +86,20 @@ class Scene:
         n = int(n)
         if n not in s.cache:
             if len(s.cache) > 5: s.cache.pop(next(iter(s.cache)))
-            s.cache[n] = cv2.imread(f"{s.dir}/{n:05d}.jpg")
+            i = cv2.imread(f"{s.dir}/{n:05d}.jpg"); s.cache[n] = i if i.shape[1] == s.W else cv2.resize(i, (s.W, s.H), interpolation=cv2.INTER_AREA)
         return s.cache[n]
+    def big(s, n):
+        """HD output still samples the 4K original, so punch-ins stay sharp (light prefilter against aliasing)"""
+        if s.k != 1: return s.img(n)
+        key = ("big", int(n))
+        if key not in s.cache:
+            if len(s.cache) > 5: s.cache.pop(next(iter(s.cache)))
+            s.cache[key] = cv2.GaussianBlur(cv2.imread(f"{s.dir}/{int(n):05d}.jpg"), (0, 0), .62)
+        return s.cache[key]
     def mat(s, n):
-        m = cv2.imread(f"{s.work}/matte/{int(n):05d}.png", 0)
+        m = cv2.imread(f"{s.work}/matte/{int(n):05d}.png", 0); o = cv2.morphologyEx(m, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (43, 43))); g = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17))
+        o = np.minimum(m, cv2.dilate(o, np.ones((3, 3), np.uint8))); h = cv2.morphologyEx(m, cv2.MORPH_OPEN, g); y = np.clip((np.arange(m.shape[0], dtype=np.float32) - 820) / 60, 0, 1)[:, None]; hand = 1 if n > 1066 else 0
+        w = np.maximum(y, hand); m = o * (1 - w) + h * w; m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8); m = np.clip((m - 66) * (255 / 180), 0, 255).astype(np.uint8)      # wall slivers off the skull, edge pulled in by a hair
         return cv2.resize(m, (s.W, s.H), interpolation=cv2.INTER_CUBIC if s.k > 1 else cv2.INTER_AREA)
     def frac(s, x):
         """fractional source frame: dense optical flow in-between for the slow motion"""
@@ -97,25 +114,26 @@ class Scene:
         a = cv2.remap(A, X - f[..., 0] * u, Y - f[..., 1] * u, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); c = cv2.remap(B, X - g[..., 0] * (1 - u), Y - g[..., 1] * (1 - u), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         return cv2.addWeighted(a, 1 - u, c, u, 0)
     def warp(s, im, M, border=cv2.BORDER_REFLECT_101, soft=False):
-        return cv2.warpAffine(im, (s.S @ M @ s.Si)[:2], (s.W, s.H), flags=cv2.INTER_LINEAR if soft else cv2.INTER_CUBIC, borderMode=border)
+        r = 1080 / im.shape[1]; return cv2.warpAffine(im, (s.S @ M @ np.diag([r, r, 1.0]))[:2], (s.W, s.H), flags=cv2.INTER_LINEAR if soft else cv2.INTER_CUBIC, borderMode=border)
     def moved(s, im, fn, t, soft=False):
         """warp with camera motion blur when the move is fast"""
-        M0, M1 = fn(t - .5 / FPS), fn(t + .5 / FPS); c = np.array([[0, 0, 1], [1080, 0, 1], [0, 1920, 1], [1080, 1920, 1], [540, 960, 1.0]]).T; d = np.abs((M1 @ c - M0 @ c)[:2]).max()
+        M0, M1 = fn(side(t, t - .5 / FPS)), fn(side(t, t + .5 / FPS)); c = np.array([[0, 0, 1], [1080, 0, 1], [0, 1920, 1], [1080, 1920, 1], [540, 960, 1.0]]).T; d = np.abs((M1 @ c - M0 @ c)[:2]).max()
         if d < 9: return s.warp(im, fn(t), soft=soft)
-        n = int(min(max(d / 9, 4), 14)); acc = np.zeros((s.H, s.W, 3), np.float32)
-        for i in range(n): acc += s.warp(im, fn(t + ((i + .5) / n - .5) / FPS * .9), soft=True)
+        n = int(min(max(d / (9 if s.prev else 7), 4), 14 if s.prev else 30)); acc = np.zeros((s.H, s.W, 3), np.float32)
+        for i in range(n): acc += s.warp(im, fn(side(t, t + ((i + .5) / n - .5) / FPS * .9)), soft=True)
         return (acc / n + .5).astype(np.uint8)
 
     # -------------------------------------------------------------- camera (1080x1920 space, source -> output)
     def cam(s, t, name=None):
         name = name or shot(t); sx, sy, sr = shake(t)
-        if name == "open": z = 1.30 + .10 * ocubic(u01(t, .1, .62)) + .75 * (1 - oexpo(u01(t, -.02, .30))) + .5 * icubic(u01(t, .60, .14)); p = (585, 640, 545, 690, z)
+        if name == "open":
+            z = 1.02 + .30 * oexpo(u01(t, -.03, .34)) + .10 * ocubic(u01(t, .1, .62)) + .5 * icubic(u01(t, .60, .14)); hx = float(np.interp(t * FPS + 14, [14, 17, 20, 24, 28, 34], [330, 400, 445, 553, 600, 603])); p = (hx, 640, min(545, hx * z), 690, z)
         elif name == "sign":
             z = lerp(1.075, 1.115, u01(t, E["slash"], .9)) if t < 2.0 else lerp(1.19, 1.235, u01(t, 2.0, 1.4)) + .06 * math.exp(-max(t - 2.0, 0) * 14); z += .9 * icubic(u01(t, 3.46, .16)); y = 0 if t < 2 else 18
             p = (566, y, 540, 0 if t < 3.46 else -500 * icubic(u01(t, 3.46, .16)), z)
         elif name == "kilo": k = t - E["kilo"]; z = 1.03 + .035 * u01(t, 7.46, 1.3) + .7 * (1 - oexpo(u01(t, 7.44, .26))) + (.075 * math.exp(-k * 5) if k >= 0 else 0); p = (545, 700, 540, 700, z)
         elif name == "gp":
-            n = t * FPS + 29; lx, ly = s.logo(n); u = io(u01(t, 9.17, .15)) if t < 9.5 else 1 - io(u01(t, 9.60, .27)); hi = (1.055, 566, 0, 540, 0); z = 1 / lerp(1 / (1.075 + .045 * u01(t, E["grand"], 1.4)), 1 / (2.72 + .16 * u01(t, 9.3, .35)), u); w = (z - 1.075) / (2.72 - 1.075); w = min(max(w, 0), 1)
+            n = t * FPS + 29; lx, ly = s.logo(n); u = io(u01(t, 9.17, .15)) if t < 9.5 else 1 - io(u01(t, 9.60, .27)); hi = (1.055, 566, 0, 540, 0); z = 1 / lerp(1 / (1.075 + .045 * u01(t, E["grand"], 1.4)), 1 / (2.34 + .14 * u01(t, 9.3, .35)), u); w = (z - 1.075) / (2.34 - 1.075); w = min(max(w, 0), 1)
             p = (lerp(566, lx, w), lerp(0, ly, w), 540, lerp(0, 760, w), z)
         elif name == "rr":
             n = t * FPS + 29; hx = 590; k = mg.rr_token(t)
@@ -125,7 +143,7 @@ class Scene:
         elif name == "ticket": p = (560, 640, 545, 640, 1.045 + .03 * u01(t, 16.28, 1.5) + .10 * math.exp(-max(t - 16.28, 0) * 16))
         elif name == "search": p = (565, 600, 545, 590, 1.22 + .05 * u01(t, 17.84, 1.4) - .10 * math.exp(-max(t - 17.84, 0) * 16))
         elif name == "final": p = (560, 0, 540, 0, 1.075 + .045 * u01(t, 19.3, 2.2) + .10 * math.exp(-max(t - 19.30, 0) * 16))
-        elif name == "end": u = iexpo(u01(t, E["loop"] - .10, .28)); p = (lerp(540, 760, u), lerp(960, 640, u), lerp(540, 545, u), lerp(960, 690, u), 1.035 + .02 * u01(t, 22, 1) + 1.05 * u)
+        elif name == "end": u = iexpo(u01(t, E["loop"] - .10, .28)); p = (lerp(540, 760, u), lerp(960, 640, u), lerp(540, 430, u), lerp(960, 690, u), 1.035 + .02 * u01(t, 22, 1) + 1.05 * u)
         elif name == "hook": p = (600, 800, 560, 760, 1.16 + .16 * u01(t, .74, .6) + .5 * (1 - oexpo(u01(t, .70, .20))))
         elif name in ("b1", "freeze", "b1x"): p = (560, 800, 540, 800, 1.06 + .7 * (1 - oexpo(u01(t, 3.58, .26))) + (.55 * icubic(u01(t, 4.94, .17)) if t > 4.9 else 0) + .10 * (math.exp(-(t - E["release"]) * 9) if t >= E["release"] else 0))
         elif name == "b2": p = (540, 1000, 540, 1000, 1.05 + .05 * u01(t, 5.12, 2.3) + .55 * (1 - oexpo(u01(t, 5.08, .22))) + .55 * icubic(u01(t, 7.32, .14)))
@@ -145,10 +163,10 @@ class Scene:
             p = f"{s.work}/freeze_{'p' if s.prev else 'f'}.npy"; m = cv2.imread(s.work + "/freeze.png", 0); s.fzm = cv2.resize(m, (s.W, s.H), interpolation=cv2.INTER_CUBIC if s.k > 1 else cv2.INTER_AREA)
             g = cv2.resize(m, (540, 960), interpolation=cv2.INTER_AREA); o = cv2.dilate(g, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))); o = cv2.GaussianBlur(cv2.resize(o, (s.W, s.H), interpolation=cv2.INTER_CUBIC), (0, 0), 1.2 * s.k); s.fzo = np.clip((o.astype(np.float32) - 96) * 4, 0, 255).astype(np.uint8)
             i = s.img(352); im = cv2.resize(cv2.GaussianBlur(cv2.resize(i, (540, 960), interpolation=cv2.INTER_AREA), (0, 0), 7), (s.W, s.H), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255; l = im @ np.array([.114, .587, .299], np.float32)
-            y = np.clip(s.yfull / 1920, 0, 1); l = np.clip(l * .62 * (1.05 - .35 * y), 0, 1)[..., None]; s.fz = np.clip((l * np.array([.52, .72, .60], np.float32) + np.array([.035, .055, .042], np.float32)) * 255, 0, 255).astype(np.uint8)
+            y = np.clip(s.yfull / 1920, 0, 1); l = np.clip(l * .62 * (1.05 - .35 * y), 0, 1)[..., None]; s.fz = np.clip((l * np.array([.56, .72, .64], np.float32) + np.array([.035, .052, .042], np.float32)) * 255, 0, 255).astype(np.uint8)
         return s.fz, s.fzm, s.fzo
     def fz_cam(s, t, layer):
-        q = t - E["freeze"]; sx, sy, sr = shake(t); u = oexpo(u01(q, 0, .34)); d = 128 * u; z = 1.06 + {"bg": .02, "fg": .085}[layer] * u + {"bg": .02, "fg": .05}[layer] * q; ex = icubic(u01(t, E["release"] - .10, .10)); return cammat(560, 800, 540 + sx, 800 + sy + d * (1 - ex), z, sr)
+        q = t - E["freeze"]; sx, sy, sr = shake(t); u = oexpo(u01(q, 0, .34)); d = {"bg": 60, "fg": 268}[layer] * u; z = 1.06 + {"bg": .03, "fg": -.045}[layer] * u + {"bg": .02, "fg": .035}[layer] * q; ex = icubic(u01(t, E["release"] - .10, .10)); return cammat(560, 800, 540 + sx, 800 + sy + d * (1 - ex), z, sr)
 
     # -------------------------------------------------------------- plate
     def plate(s, t):
@@ -161,10 +179,19 @@ class Scene:
             bg, m, o = s.freeze_parts(); im = s.warp(bg, s.fz_cam(t, "bg"), soft=True).astype(np.float32); M = s.fz_cam(t, "fg"); u = u01(t, E["freeze"], .06)
             src = s.look(s.img(352), 1.05, 1.05, 1.10); O = s.warp(o, M, cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255 * u; im = im * (1 - O) + np.array([0x88, 0xB7, 0xA1], np.float32) * O; A = s.warp(m, M, cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255; im = im * (1 - A) + s.warp(src, M).astype(np.float32) * A; im = np.clip(im, 0, 255).astype(np.uint8)
         else:
-            n = a_src(f); im = s.moved(s.img(n), fn, t)
+            n = a_src(f); im = s.moved(s.big(n), fn, t)
             if name == "rr" and t > E["rr_out"] - .05:                    # spotlight: the gym falls away, he stays lit
                 u = .62 * io(u01(t, E["rr_out"] + .02, .5)) * (1 - u01(t, 16.16, .12))
-                if u > 0: A = s.warp(s.mat(n), fn(t), cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255; A = np.minimum(A + 0, 1); w = 1 - u * (1 - A); g = im.astype(np.float32); l = (g @ np.array([.114, .587, .299], np.float32))[..., None]; g = g * A + (g * .55 + l * np.array([.42, .47, .43], np.float32)) * (1 - A) * u + g * (1 - A) * (1 - u); im = np.clip(g * w, 0, 255).astype(np.uint8)
+                if u > 0: A = s.warp(s.mat(min(n, 841)), fn(t), cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255; A = np.minimum(A + 0, 1); w = 1 - u * (1 - A); g = im.astype(np.float32); l = (g @ np.array([.114, .587, .299], np.float32))[..., None]; g = g * A + (g * .55 + l * np.array([.42, .47, .43], np.float32)) * (1 - A) * u + g * (1 - A) * (1 - u); im = np.clip(g * w, 0, 255).astype(np.uint8)
+        if name == "gp" and 9.30 < t < 9.70:
+            lx, ly = s.logo(t * FPS + 29); q = fn(t) @ np.array([lx, ly, 1]); z = fn(t)[0, 0]; X = lerp(-330, 330, u01(t, 9.33, .30)) * z; g = np.exp(-(((s.xx - q[0]) + .45 * (s.yfull - q[1]) - X) / (34 * z)) ** 2) * (np.abs(s.yfull - q[1]) < 110 * z); f_ = im.astype(np.float32); l = np.clip((f_.max(2) - 60) / 120, 0, 1); im = np.clip(f_ + (g * l * 150)[..., None], 0, 255).astype(np.uint8)
+        d, cx, cy, hw = 0, 540, 1350, 330                                 # the shirt print sinks into the black shirt while an interface sits on it
+        if name == "kilo": d = u01(t, E["ruler_in"], .2) * (1 - u01(t, E["ruler_out"] + .06, .09)); cx = 550
+        elif name == "ticket": d = u01(t, 16.34, .16); cx, hw = 430, 380
+        elif name == "search": d = 1; cx, cy, hw = 480, 1390, 350
+        elif name == "final" and t < 19.5: d = 1 - u01(t, 19.32, .14); cx, cy, hw = 500, 1370, 340
+        if d > 0:
+            X = np.clip((np.abs(s.xx - cx) - hw + 60) / 150, 0, 1); Y = np.clip((np.abs(s.yfull - cy) - 130) / 130, 0, 1); m = (1 - X * X * (3 - 2 * X)) * (1 - Y * Y * (3 - 2 * Y)) * .93 * d; im = np.clip(im.astype(np.float32) * (1 - m[..., None]) + np.array([14, 12, 12], np.float32) * m[..., None], 0, 255).astype(np.uint8)
         k = t - E["slash"]
         if -1e-6 <= k < .32: im = s.slice(im, t, k)
         k = t - E["bam"]
@@ -179,11 +206,11 @@ class Scene:
 
     def slice(s, under, t, k):
         """'klanje': the frame itself is cut along a blade line and the halves slide off"""
-        top = s.look(s.moved(s.frac(pw(t, HOOK)), lambda q: s.cam(q, "hook"), t), .94, .55, 1.28, .38, .25); out = cv2.cvtColor(under, cv2.COLOR_BGR2BGRA); src = skia.Image.fromarray(cv2.cvtColor(top, cv2.COLOR_BGR2BGRA).copy(), colorType=skia.kBGRA_8888_ColorType, copy=False)
-        with skia.Surface(out) as c:
+        top = s.look(s.moved(s.frac(pw(t, HOOK)), lambda q: s.cam(q, "hook"), t), .94, .55, 1.28, .38, .25); out = cv2.cvtColor(under, cv2.COLOR_BGR2BGRA); src = skia.Image.fromarray(cv2.cvtColor(top, cv2.COLOR_BGR2BGRA).copy(), colorType=skia.kBGRA_8888_ColorType, copy=True)
+        with skia.Surface(out, colorType=skia.kBGRA_8888_ColorType, alphaType=skia.kPremul_AlphaType) as c:
             for sg in (-1, 1):
-                P, d, r = s.half(k, sg); c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); c.translate(-540, -960); c.drawPath(P, mg.fill("#000000", .75, 26)); c.clipPath(P, skia.ClipOp.kIntersect, True); c.scale(1 / s.k, 1 / s.k); c.drawImage(src, 0, 0); c.restore()
-                c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); c.translate(-540, -960); c.drawLine(*s.CA, *s.CB, mg.line("#F4FBEA", 5 * (1 - u01(k, .05, .25)) + 1.5, .95)); c.restore()
+                P, d, r = s.half(k, sg); c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); z = 1 + .09 * oexpo(u01(k, 0, .1)); c.scale(z, z); c.translate(-540, -960); c.drawPath(P, mg.fill("#000000", .75, 26)); c.clipPath(P, skia.ClipOp.kIntersect, True); c.scale(1 / s.k, 1 / s.k); c.drawImage(src, 0, 0); c.restore()
+                c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); c.translate(-540, -960); c.drawLine(*s.CA, *s.CB, mg.line("#F4FBEA", 4 * (1 - u01(k, .05, .25)) + 2, .95)); c.restore()
         return cv2.cvtColor(out, cv2.COLOR_BGRA2BGR)
     CA, CB = (-300, 1290), (1380, 470)
     def half(s, k, sg):
@@ -191,30 +218,37 @@ class Scene:
         P = skia.Path(); P.moveTo(*A); P.lineTo(*B); P.lineTo(*(B + n * 2600)); P.lineTo(*(A + n * 2600)); P.close(); return P, d, sg * 7 * icubic(u01(k, .03, .27))
 
     def make_shards(s):
-        r = np.random.default_rng(21); I = np.array([560, 800.0]); s.imp = I; p = [I + (0, 6)]
-        for rad, n in ((95, 7), (230, 10), (430, 13), (720, 15), (1080, 14)): p += [I + rad * r.uniform(.8, 1.2) * np.array([math.cos(a), math.sin(a) * 1.15]) for a in np.linspace(0, 2 * math.pi, n, endpoint=False) + r.uniform(-.18, .18, n)]
-        p = np.array(p); far = np.array([[-4000, -4000], [5000, -4000], [-4000, 6000], [5000, 6000], [540, -5000], [540, 7000], [-5000, 900], [6000, 900]]); v = Voronoi(np.vstack([p, far])); out = []
-        for i in range(len(p)):
-            g = v.regions[v.point_region[i]]
-            if -1 in g or not g: continue
-            q = v.vertices[g]
-            if q[:, 0].max() < -40 or q[:, 0].min() > 1120 or q[:, 1].max() < -40 or q[:, 1].min() > 1960: continue
-            c = q.mean(0); d = c - I; out.append((q, np.clip(c, [-100, -100], [1180, 2020]), np.hypot(*d), d / (np.hypot(*d) + 1), r.uniform(-1, 1, 4)))
+        """spider-web fracture: jittered rays crossed by broken rings, long radial splinters"""
+        r = np.random.default_rng(8); I = np.array([560, 800.0]); s.imp = I; n = 17; ang = np.sort(np.linspace(0, 2 * math.pi, n, endpoint=False) + r.uniform(-.13, .13, n)); R = [0, 62, 150, 285, 480, 760, 1160, 2300]
+        V = np.array([[I + R[j] * (r.uniform(.80, 1.22) if 0 < j < len(R) - 1 else 1) * np.array([math.cos(a + r.uniform(-.05, .05) * (j > 1)), math.sin(a + r.uniform(-.05, .05) * (j > 1))]) for a in ang] for j in range(len(R))]); out = []
+        for i in range(n):
+            k = (i + 1) % n; j = 0
+            while j < len(R) - 1:
+                m = min(j + (2 if j > 0 and r.random() < .30 else 1), len(R) - 1); A, B, C, D = V[j][i], V[m][i], V[m][k], V[j][k]
+                for q in ([[A, B, C]] if j == 0 else [[A, B, C], [A, C, D]] if r.random() < .38 else [[A, B, D], [B, C, D]] if r.random() < .25 else [[A, B, C, D]]):
+                    q = np.array(q); c = q.mean(0); d = c - I
+                    if q[:, 0].max() < -40 or q[:, 0].min() > 1120 or q[:, 1].max() < -40 or q[:, 1].min() > 1960: continue
+                    c = np.clip(c, [40, 60], [1040, 1860]); out.append((q, c, np.hypot(*d), d / (np.hypot(*d) + 1), r.uniform(-1, 1, 4)))
+                j = m
         return sorted(out, key=lambda o: -o[2])
     def shatter(s, under, t, k):
-        """'Bam': his palm hits the lens, the glass cracks, then the picture falls out in shards"""
-        n = 1150 if k > .03 else 1149; src = s.warp(s.img(n), s.cam(E["bam"], "final")); src = skia.Image.fromarray(cv2.cvtColor(src, cv2.COLOR_BGR2BGRA).copy(), colorType=skia.kBGRA_8888_ColorType, copy=False); out = cv2.cvtColor(under, cv2.COLOR_BGR2BGRA); hold = .10
-        with skia.Surface(out) as c:
+        """'Bam': his palm hits the lens, the glass cracks, then the picture falls out in splinters"""
+        n = 1150 if k > .03 else 1149; src = s.warp(s.big(n), s.cam(E["bam"], "final")); src = skia.Image.fromarray(cv2.cvtColor(src, cv2.COLOR_BGR2BGRA).copy(), colorType=skia.kBGRA_8888_ColorType, copy=True); out = cv2.cvtColor(under, cv2.COLOR_BGR2BGRA); hold = .12
+        with skia.Surface(out, colorType=skia.kBGRA_8888_ColorType, alphaType=skia.kPremul_AlphaType) as c:
             c.scale(s.k, s.k); sm = skia.SamplingOptions(skia.FilterMode.kLinear)
             for q, ce, dist, d, r in s.shards:
-                j = max(0, k - hold - dist * .00012 - .03 * abs(r[3])); cr = 1 if k * 14000 > dist else 0; a = 1 - u01(j, .42, .22)
+                j = max(0, k - hold - min(dist, 1000) * .00009 - .03 * abs(r[3])); cr = u01(k * 16000 - dist, 0, 200); a = 1 - u01(j, .34, .18)
                 if a <= 0: continue
-                P = skia.Path(); [P.lineTo(*x) if i else P.moveTo(*x) for i, x in enumerate(q)]; P.close(); vx, vy = d * (420 + 500 * (r[0] + 1)); X = ce[0] + vx * j; Y = ce[1] + vy * j * .6 + 2600 * j * j; Z = -900 * j * (1 + r[1]) if j > 0 else 0
-                M = mg.plane(mg.rot(r[0] * 420 * j, r[1] * 420 * j, r[2] * 170 * j), 0, X, Y, max(Z, -1100)); c.save(); c.concat(mg.mat(M)); c.translate(-ce[0], -ce[1])
-                if j > 0: c.save(); c.translate(10, 26); c.drawPath(P, mg.fill("#000000", .5 * a, 18)); c.restore()
-                c.save(); c.clipPath(P, skia.ClipOp.kIntersect, True); of = 9 * cr; c.save(); c.translate(r[0] * of, r[1] * of); c.scale(1 / s.k, 1 / s.k); c.drawImage(src, 0, 0, sm, skia.Paint(Alphaf=a)); c.restore()
-                if cr: c.drawPath(P, mg.fill("#FFFFFF" if r[2] > 0 else "#0A120C", (.05 + .16 * abs(r[2]) + .25 * min(j * 3, 1) * max(r[2], 0)) * a)); c.drawPath(P, mg.line("#FFFFFF", 5, .85 * a, blur=.6)); c.drawPath(P, mg.line("#DDF0E6", 14, .25 * a, blur=5))
+                P = skia.Path(); [P.lineTo(*x) if i else P.moveTo(*x) for i, x in enumerate(q)]; P.close(); vx, vy = d * (420 + 500 * (r[0] + 1)); X = ce[0] + vx * j; Y = ce[1] + vy * j * .6 + 2900 * j * j; Z = -800 * j * (1 + r[1])
+                M = mg.plane(mg.rot(r[0] * 330 * j, r[1] * 330 * j, r[2] * 150 * j), 0, X, Y, max(Z, -900)); c.save(); c.concat(mg.mat(M)); c.translate(-ce[0], -ce[1]); lift = min(j * 6, 1)
+                if j > 0: c.save(); c.translate(10, 26); c.drawPath(P, mg.fill("#000000", .45 * a, 18)); c.restore()
+                c.save(); c.clipPath(P, skia.ClipOp.kIntersect, True); of = 7 * cr; c.save(); c.translate(r[0] * of, r[1] * of); c.scale(1 / s.k, 1 / s.k); c.drawImage(src, 0, 0, sm, skia.Paint(Alphaf=a)); c.restore()
+                if cr > 0:
+                    c.drawPath(P, mg.fill("#FFFFFF" if r[2] > 0 else "#0A120C", (.03 + .13 * abs(r[2]) + .22 * lift * max(r[2], 0)) * a * cr)); c.drawPath(P, mg.line("#EAF6EE", 2.2 + 2.4 * lift, .80 * a * cr)); c.drawPath(P, mg.line("#FFFFFF", 9, .16 * a * cr, blur=4))
                 c.restore(); c.restore()
+            if k < hold + .05:                                               # crushed glass at the point of impact
+                rr = np.random.default_rng(2); a = 1 - u01(k, hold, .05)
+                for _ in range(70): g = abs(rr.normal(0, 34)); w = rr.uniform(0, 6.283); c.drawCircle(s.imp[0] + g * math.cos(w), s.imp[1] + g * math.sin(w), rr.uniform(1, 4.5), mg.fill("#FFFFFF", rr.uniform(.35, .95) * a))
         return cv2.cvtColor(out, cv2.COLOR_BGRA2BGR)
 
     # -------------------------------------------------------------- graphics
@@ -223,14 +257,14 @@ class Scene:
         acc = None
         for q in ts:
             a = np.zeros((s.H, s.W, 4), np.uint8)
-            with skia.Surface(a) as c: c.scale(s.k, s.k); draw(c, q)
+            with skia.Surface(a, colorType=skia.kBGRA_8888_ColorType, alphaType=skia.kPremul_AlphaType) as c: c.scale(s.k, s.k); draw(c, q)
             if len(ts) == 1: return a
             acc = a.astype(np.uint16) if acc is None else acc + a
         return ((acc + len(ts) // 2) // len(ts)).astype(np.uint8)
     def wallm(s, key, n):
         T = s.tr[key]; return A3(T[min(max(int(n) - int(s.tr[key + "_a"]), 0), len(T) - 1)])
     def gfx(s, t):
-        f = int(round(t * FPS)); name = shot(t); fast = any(a <= t <= z for a, z in s.FAST); ns = (3 if s.prev else 7) if fast else 1; ts = [t + ((i + .5) / ns - .5) / FPS * .8 for i in range(ns)] if ns > 1 else [t]; back = front = mask = None; fn = lambda q: s.cam(q, name); T = lambda c, M: c.concat(mg.mat(M))
+        f = int(round(t * FPS)); name = shot(t); fast = any(a <= t <= z for a, z in s.FAST); ns = (3 if s.prev else 8) if fast else 1; ts = [side(t, t + ((i + .5) / ns - .5) / FPS * .8) for i in range(ns)] if ns > 1 else [t]; back = front = mask = None; fn = lambda q: s.cam(q, name); T = lambda c, M: c.concat(mg.mat(M))
         if name == "sign":
             n = a_src(f); W = s.wallm("w1", n)
             def back(c, q):
@@ -241,8 +275,8 @@ class Scene:
                     c.clipPath(P, skia.ClipOp.kIntersect, True)
                 T(c, fn(q) @ W); mg.sign_money(c, q)
             mask = n
-            front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 20) if q < 1.35 else None
-        elif name == "hook" and t > E["slash"] - .06: front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 20)
+            front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 9) if q < 1.35 else None
+        elif name == "hook" and t > E["slash"] - .06: front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 9)
         elif name == "freeze":
             def back(c, q): sx, sy, _ = shake(q); c.translate(sx * .5, sy * .5); mg.intro_text(c, q)
             mask = "freeze"
@@ -258,8 +292,7 @@ class Scene:
             if t > E["grand"] - .12:
                 def back(c, q): T(c, fn(q) @ W); mg.sign_gp(c, q, 0)
             def front(c, q):
-                T(c, fn(q)); mg.logo_focus(c, q, lx - 168, ly - 88, lx + 168, ly + 88); u = u01(q, 9.33, .30)
-                if 0 < u < 1: X = lerp(lx - 330, lx + 330, u); p = skia.Paint(AntiAlias=True); p.setShader(mg.grad((X - 60, ly - 22), (X + 60, ly + 22), [(0, "#FFFFFF", 0), (.5, "#FFFFFF", .55), (1, "#FFFFFF", 0)])); c.save(); c.clipRect(skia.Rect.MakeLTRB(lx - 190, ly - 110, lx + 190, ly + 110)); c.drawRect(skia.Rect.MakeLTRB(lx - 190, ly - 110, lx + 190, ly + 110), p); c.restore()
+                T(c, fn(q)); mg.logo_focus(c, q, lx - 168, ly - 88, lx + 168, ly + 88)
         elif name == "ins":
             def front(c, q): sx, sy, _ = shake(q); c.translate(sx * .5, sy * .5); mg.points_cut(c, q)
         elif name == "rr" and t < E["rr_out"] + .06:
@@ -276,7 +309,7 @@ class Scene:
             def front(c, q): sx, sy, _ = shake(q); c.translate(sx * .4, sy * .4); mg.ticket(c, q); mg.mini_tickets(c, q, True)
         elif name == "search": front = lambda c, q: mg.search(c, q)
         elif name == "final":
-            n = a_src(f); mask = n; W = s.wallm("w5", min(n, 1144))
+            n = a_src(f); mask = min(n, 1150); W = s.wallm("w5", min(n, 1144))
             def back(c, q): T(c, fn(q) @ W); mg.sign_final(c, q)
             if t < E["search_out"] + .2: front = lambda c, q: mg.search(c, q)
         elif name == "end" and t > E["card"] - .04:
@@ -323,8 +356,8 @@ def straight(G):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("work"); ap.add_argument("--prev", action="store_true"); ap.add_argument("--frames"); ap.add_argument("--sheet"); ap.add_argument("--cols", type=int, default=6); ap.add_argument("--tw", type=int, default=324); ap.add_argument("--range", nargs=2, type=int); ap.add_argument("--out"); ap.add_argument("--layers", action="store_true"); a = ap.parse_args()
-    s = Scene(a.work, a.prev)
+    ap = argparse.ArgumentParser(); ap.add_argument("work"); ap.add_argument("--prev", action="store_true"); ap.add_argument("--uhd", action="store_true"); ap.add_argument("--frames"); ap.add_argument("--sheet"); ap.add_argument("--cols", type=int, default=6); ap.add_argument("--tw", type=int, default=324); ap.add_argument("--range", nargs=2, type=int); ap.add_argument("--out"); ap.add_argument("--layers", action="store_true"); a = ap.parse_args()
+    s = Scene(a.work, a.prev, 2.0 if a.uhd else 1.0)
     if a.frames:
         tl = []
         for f in [int(x) for x in a.frames.split(",")]:
@@ -332,11 +365,15 @@ if __name__ == "__main__":
         while len(tl) % a.cols and len(tl) > a.cols: tl.append(np.zeros_like(tl[0]))
         cv2.imwrite(a.sheet, np.vstack([np.hstack(tl[i:i + a.cols]) for i in range(0, len(tl), a.cols)])); sys.exit()
     os.makedirs(a.out, exist_ok=True); A, B = a.range; g = f"{a.out}/%s_{A:05d}.mov"; P = {"final": pipe(g % "final", s.W, s.H, "rgb")}
-    if a.layers: P.update(plate=pipe(g % "plate", s.W, s.H, "rgb"), gfx=pipe(g % "gfx", s.W, s.H, "rgba"))
+    if a.layers: P.update(plate=pipe(g % "plate", s.W, s.H, "rgb"), gfx=pipe(g % "gfx", s.W, s.H, "rgba"), caps=pipe(g % "caps", s.W, s.H, "cap"))
     Z = np.zeros((s.H, s.W, 4), np.uint8)
     for f in range(A, B):
         o, pl, G, C = s.compose(f); P["final"].stdin.write(o.tobytes())
-        if a.layers: P["plate"].stdin.write(pl.tobytes()); P["gfx"].stdin.write((straight(G) if G is not None else Z).tobytes())
+        if a.layers:
+            P["plate"].stdin.write(pl.tobytes()); P["gfx"].stdin.write((straight(G) if G is not None else Z).tobytes())
+            c = np.zeros((s.H, s.W, 4), "<u2")
+            if C is not None: y0, y1 = s.caps.region; al = C[..., 3:4]; c[y0:y1, :, :3] = np.clip(C[..., :3] / np.maximum(al, 1e-4), 0, 1) * 65535 + .5; c[y0:y1, :, 3:] = np.clip(al, 0, 1) * 65535 + .5
+            P["caps"].stdin.write(c.tobytes())
         if f % 20 == 0: print(f, flush=True)
     for p in P.values(): p.stdin.close(); p.wait()
     print("done", A, B)

@@ -126,7 +126,7 @@ def fit(font, text, width, track=.012): return 100 * width / font.glyphs(text, 1
 
 
 # ------------------------------------------------------------------ 1. wall sign: 500 EUR -> 20.02.
-S500 = layout(ANTON, "500€", 392, 566, 292); SDAT = layout(ANTON, "20.02.", 372, 566, 292)
+S500 = layout(ANTON, "500€", 392, 566, 292); SDAT = layout(ANTON, "20.02.", fit(ANTON, "20.02.", 846), 566, 286)
 DIG = {d: layout(ANTON, d, 392, 0, 0)[0][1] for d in "0123456789"}
 def sign_money(c, t):
     if t < E["slash"] or t > E["broll"] + .1: return
@@ -158,13 +158,13 @@ def intro_text(c, t):
     for i, (ch, p, x, y, h) in enumerate(layout(ANTON, "MIŠELJIĆ", N2, 540, 420, .01)):
         s = spring(q - .02 - i * .018, 3.6, .46); c.save(); c.translate(x, y + (1 - s) * 420 - ex * 700); c.drawPath(p, fill(BONE)); c.restore()
     w = 0; u = oexpo(u01(q, .10, .3)); c.save(); c.clipRect(skia.Rect.MakeLTRB(40, 40, 60 + 460 * u, 262)); c.translate(-ex * 600, 0)
-    ANTON.draw(c, "ALEKSA", 62, 232, 128, fill(SAGE), .02); c.restore(); c.restore()
+    ANTON.draw(c, "ALEKSA", 62, 216, 128, fill(SAGE), .02); c.restore(); c.restore()
 
 
 # ------------------------------------------------------------------ 3. paint on the mats (perspective quad, tracked floor)
-VP, Y0, Y1 = (571, 100), 1262, 1668
+VP, Y0, Y1 = (571, 100), 1286, 1680
 def floor_quad():
-    k = (Y0 - VP[1]) / (Y1 - VP[1]); L, R = 40, 1040
+    k = (Y0 - VP[1]) / (Y1 - VP[1]); L, R = 62, 948
     src = np.float64([[0, 0], [1000, 0], [1000, 620], [0, 620]]); dst = np.float64([[VP[0] + (L - VP[0]) * k, Y0], [VP[0] + (R - VP[0]) * k, Y0], [R, Y1], [L, Y1]])
     A = []; B = []
     for (x, y), (X, Y) in zip(src, dst): A += [[x, y, 1, 0, 0, 0, -X * x, -X * y], [0, 0, 0, x, y, 1, -Y * x, -Y * y]]; B += [X, Y]
@@ -174,8 +174,8 @@ def stencil(c, text, x, y, w, h, u, col, lift=0):
     """text stretched into a w x h box, wiped in like a roller stroke"""
     if u <= 0: return
     P, tw = ANTON.path(text, 100, .02); r = P.computeTightBounds(); m = skia.Matrix(); m.setScale(w / r.width(), h / r.height()); m.preTranslate(-r.left(), -r.top()); q = skia.Path(); P.transform(m, q)
-    c.save(); c.translate(x, y); e = lerp(-140, w + 60, u); wipe = skia.Path(); wipe.moveTo(-60, -40); n = 14
-    for i in range(n + 1): yy = -40 + (h + 80) * i / n; wipe.lineTo(e + 46 * math.sin(i * 2.4) + 28 * math.sin(i * 5.1), yy)
+    c.save(); c.translate(x, y); e = lerp(-140, w + 60, u); wipe = skia.Path(); wipe.moveTo(-60, -40); n = 90
+    for i in range(n + 1): v = i / n; wipe.lineTo(e + 26 * math.sin(v * 9 + w) + 15 * math.sin(v * 23 + 1) + 7 * math.sin(v * 61) + 4 * math.sin(v * 133), -40 + (h + 80) * v)
     wipe.lineTo(-60, h + 40); wipe.close(); c.clipPath(wipe, skia.ClipOp.kIntersect, True); c.drawPath(q, fill(col, .94)); c.restore()
 def floor_team(c, t):
     out = 1 - u01(t, E["floor2"] - .20, .16)
@@ -187,7 +187,7 @@ def floor_team(c, t):
 def floor_pro(c, t):
     s = spring(t - E["floor2"] + .06, 4, .5)
     if s <= 0: return
-    c.save(); c.translate(500, 310); c.scale(lerp(1.5, 1, s), lerp(1.5, 1, s)); c.translate(-500, -310); stencil(c, "PRO", 60, 0, 880, 620, min(1, (t - E["floor2"] + .06) / .05) * 1.0, BONE); c.restore()
+    c.save(); c.translate(500, 310); c.scale(lerp(1.5, 1, s), lerp(1.5, 1, s)); c.translate(-500, -310); stencil(c, "PRO", 105, 0, 850, 620, min(1, (t - E["floor2"] + .06) / .05) * 1.0, BONE); c.restore()
 
 
 # ------------------------------------------------------------------ 4. weight ruler
@@ -195,23 +195,23 @@ def ruler_value(t): return 91 * (1 - (1 - u01(t, E["ruler_run"], E["kilo"] - E["
 def ruler(c, t):
     i = E["ruler_in"]; o = E["ruler_out"]
     if not i <= t <= o + .2: return
-    u = oexpo(u01(t, i, .32)); x = iexpo(u01(t, o, .18)); v = ruler_value(t); hit = t - E["kilo"]; cx, y = 540, 1512
+    u = oexpo(u01(t, i, .32)); x = iexpo(u01(t, o - .06, .16)); v = ruler_value(t); hit = t - E["kilo"]; cx, y = 540, 1548
     c.save(); c.translate(0, (1 - u) * 160 + x * 220); lay = c.saveLayer(None, skia.Paint(Alphaf=u * (1 - x)))
     c.save(); c.clipRect(skia.Rect.MakeLTRB(cx - 430 * u, y - 60, cx + 430 * u, y + 90)); gap = 26.0
     for k in range(int(v) - 19, int(v) + 20):
         if k < 0: continue
         X = cx + (k - v) * gap; f = max(0, 1 - abs(X - cx) / 430) ** .8; big = k % 10 == 0; mid = k % 5 == 0; near = max(0, 1 - abs(k - v) / 2.2) * (1 if hit < 0 else 1)
-        h = (54 if big else 38 if mid else 24) + 22 * near; c.drawLine(X, y - h / 2, X, y + h / 2, line(mix(BONE, SAGE, near), 4.5 if big else 3.2, f))
+        h = (62 if big else 42 if mid else 26) + 26 * near; c.drawLine(X, y - h / 2, X, y + h / 2, line(mix(BONE, SAGE, near), 4.5 if big else 3.2, f))
         if big: SB.draw(c, str(k), X, y + 72, 28, fill(BONE, f * .85), align=.5)
     c.restore()
     pop = 1 + (.20 * math.exp(-hit * 9) * math.cos(hit * 26) if hit >= 0 else 0); n = str(int(round(v)))
     tri = skia.Path(); tri.moveTo(cx - 15, y - 76); tri.lineTo(cx + 15, y - 76); tri.lineTo(cx, y - 54); tri.close(); c.drawPath(tri, fill(SAGE))
-    g1, w1 = ANTON.glyphs(n, 196, .01); m = oback(u01(t, E["kilo"] - .02, .22), 2.4) if hit > -.02 else 0; w2 = SB.glyphs("KG", 62, .04)[1]; tot = w1 + 20 + w2 + 74 * m
-    c.save(); c.translate(cx, y - 180); c.scale(pop, pop); x0 = -tot / 2
-    if m > 0: c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x0 + 2, -12, 50 * min(m, 1.2), 20), 4, 4), fill(SAGE))
+    g1, w1 = ANTON.glyphs(n, 250, .01); m = oback(u01(t, E["kilo"] - .02, .22), 2.4) if hit > -.02 else 0; w2 = SB.glyphs("KG", 74, .04)[1]; tot = w1 + 24 + w2 + 92 * m
+    c.save(); c.translate(cx, y - 204); c.scale(pop, pop); x0 = -tot / 2
+    if m > 0: c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(x0 + 2, -13, 64 * min(m, 1.2), 26), 4, 4), fill(SAGE))
     col = mix(BONE, SAGE_HI, max(0, 1 - hit * 3) if hit >= 0 else 0)
-    c.drawPath(ANTON.path(n, 196, .01)[0], skia.Paint(Color4f=rgb("#000000", 0))); c.save(); c.translate(x0 + 74 * m, 78); c.drawPath(ANTON.path(n, 196, .01)[0], fill("#000000", .35, 10)); c.drawPath(ANTON.path(n, 196, .01)[0], fill(col)); c.restore()
-    SB.draw(c, "KG", x0 + 74 * m + w1 + 20, 78, 62, fill(SAGE), .04); c.restore(); c.restore(); c.restore()
+    c.save(); c.translate(x0 + 92 * m, 100); c.drawPath(ANTON.path(n, 250, .01)[0], fill("#000000", .35, 10)); c.drawPath(ANTON.path(n, 250, .01)[0], fill(col)); c.restore()
+    SB.draw(c, "KG", x0 + 92 * m + w1 + 24, 100, 74, fill(SAGE), .04); c.restore(); c.restore(); c.restore()
 
 
 # ------------------------------------------------------------------ 5. shirt-logo focus (drawn in shirt space) and the GRAND PRIX sign
@@ -220,7 +220,7 @@ def logo_focus(c, t, x0, y0, x1, y1):
     if a <= 0: return
     for X, Y, dx, dy in ((L, T, 1, 1), (R, T, -1, 1), (L, B, 1, -1), (R, B, -1, -1)):
         p = skia.Path(); p.moveTo(X + dx * s, Y); p.lineTo(X, Y); p.lineTo(X, Y + dy * s); c.drawPath(p, line(SAGE, 4.2, a, skia.Paint.kSquare_Cap))
-SGP = layout(ANTON, "GRAND PRIX", fit(ANTON, "GRAND PRIX", 1000), 556, 262); 
+SGP = layout(ANTON, "GRAND PRIX", fit(ANTON, "GRAND PRIX", 868), 560, 262); 
 def sign_gp(c, t, out):
     for i, (ch, p, x, y, h) in enumerate(SGP):
         g = i < 5; t0 = (E["grand"] if g else E["prix"]) - .10 + (i if g else i - 5) * .018
@@ -240,17 +240,17 @@ def points_cut(c, t):
     else:
         for sgn in (-1, 1):
             half = skia.Path(); half.moveTo(A[0] - 400, A[1] + 136); half.lineTo(B[0] + 400, B[1] - 136); half.lineTo(B[0] + 400, B[1] + sgn * 2400); half.lineTo(A[0] - 400, A[1] + sgn * 2400); half.close()
-            c.save(); d = oquint(u01(k, 0, .30)); fall = 2600 * max(0, k - .06) ** 2; c.translate(540 + sgn * 46 * d, 560 + sgn * 40 * d + fall * (1 if sgn > 0 else .55)); c.rotate(sgn * (3 * d + 60 * max(0, k - .06) ** 1.5)); c.translate(-540, -560)
-            c.clipPath(half, skia.ClipOp.kIntersect, True); c.drawPath(P, fill(BONE, 1 - u01(k, .30, .12))); c.restore()
+            c.save(); d = oquint(u01(k, 0, .30)); fall = 9000 * max(0, k - .05) ** 2; c.translate(540 + sgn * 46 * d, 560 + sgn * 40 * d + fall * (1 if sgn > 0 else .55)); c.rotate(sgn * (3 * d + 60 * max(0, k - .06) ** 1.5)); c.translate(-540, -560)
+            c.clipPath(half, skia.ClipOp.kIntersect, True); c.drawPath(P, fill(BONE, 1 - u01(k, .15, .10))); c.restore()
         cut_line(c, A, B, k)
-        u = oexpo(u01(k, .07, .26)); a = u01(k, .07, .08)
+        u = oexpo(u01(k, .10, .24)); a = u01(k, .10, .07)
         c.save(); c.translate(540, 560 + 60 * (1 - u)); ANTON.draw(c, "SAMO", 0, -26, 186, fill(BONE, a), .02, .5); ANTON.draw(c, "PREDAJA", 0, 190, 186, fill(SAGE_HI, a), .02, .5); c.restore()
 def cut_line(c, A, B, k, w=14):
     """white-hot blade: shoots across, then thins out"""
     if not 0 <= k + .03 <= .24: return
     A, B = np.array(A, float), np.array(B, float); D = B - A; A, B = A - D * .5, B + D * .5; e = oexpo(u01(k, -.03, .09)); s = icubic(u01(k, .04, .16)); p0, p1 = A + (B - A) * s, A + (B - A) * e; W = w * (1 - u01(k, .03, .19))
     n = np.array([-D[1], D[0]]) / np.hypot(*D); m = p0 + (p1 - p0) * .6
-    for ww, col, al, bl in ((W * 5, SAGE, .55, 26), (W * 1.8, SAGE_HI, .9, 6), (W, "#FFFFFF", 1, 0)):
+    for ww, col, al, bl in ((W * 5, SAGE, .38, 30), (W * 1.6, SAGE_HI, .8, 5), (W, "#FFFFFF", 1, 0)):
         p = skia.Path(); p.moveTo(*p0); p.lineTo(*(m + n * ww / 2)); p.lineTo(*p1); p.lineTo(*(m - n * ww / 2)); p.close(); c.drawPath(p, fill(col, al, bl))
 
 
@@ -284,10 +284,16 @@ def rr_graph(c, t):
     if out >= 1: return
     c.save(); z = 1 + out * 1.6; c.translate(NODES[0][0], NODES[0][1]); c.scale(z, z); c.translate(-NODES[0][0], -NODES[0][1]); c.saveLayer(None, skia.Paint(Alphaf=1 - out)); lit = [0] * 6
     ring = oexpo(u01(k, -.02, .5)); pr = line(SAGE, 2.4, .35); pr.setPathEffect(skia.DashPathEffect.Make([10, 12], 0)); c.drawArc(skia.Rect.MakeLTRB(RC[0] - RR_, RC[1] - RR_, RC[0] + RR_, RC[1] + RR_), -90, 360 * ring, False, pr)
+    rv = u01(k, .50, .95)
+    if 0 < rv < 1:
+        an = -90 + 400 * io(rv); al = math.sin(math.pi * rv) ** .5
+        for g in range(26): c.drawArc(skia.Rect.MakeLTRB(RC[0] - RR_, RC[1] - RR_, RC[0] + RR_, RC[1] + RR_), an - 3.2 * (g + 1), 3.6, False, line(SAGE_HI, 9 * (1 - g / 27), al * (1 - g / 26) ** 1.6, skia.Paint.kButt_Cap))
+        hx, hy = RC[0] + RR_ * math.cos(math.radians(an)), RC[1] + RR_ * math.sin(math.radians(an)); c.drawCircle(hx, hy, 26, fill(SAGE_HI, .55 * al, 11)); c.drawCircle(hx, hy, 9, fill("#FFFFFF", al))
+        for i in range(1, 6): lit[i] = .85 * math.exp(-(((an + 90) - i * 60) / 26) ** 2) + .85 * math.exp(-(((an + 90) - 360 - i * 60) / 26) ** 2)
     for i, (a, d) in enumerate(REST):
         u = oquint(u01(t, E["all"] + i * .038, .20)); edge(c, NODES[a], NODES[d], u, 5, SAGE, .8, 60, 60)
     for i, (a, d) in enumerate(ORDER):
-        t0 = E["edges"] + i * .095; u = oquint(u01(t, t0, .16)); lit[d] = ocubic(u01(t, t0 + .06, .12)); edge(c, NODES[a], NODES[d], u, 11, BONE, 1, RH, 60, True)
+        t0 = E["edges"] + i * .095; u = oquint(u01(t, t0, .16)); lit[d] = max(lit[d], ocubic(u01(t, t0 + .06, .12))); edge(c, NODES[a], NODES[d], u, 11, BONE, 1, RH, 60, True)
         kk = t - t0 - .07
         if 0 < kk < .4: c.drawCircle(*NODES[d], 62 + 90 * ocubic(kk / .4), line(SAGE_HI, 7 * (1 - kk / .4), 1 - kk / .4))
     for i in range(1, 6):
@@ -311,11 +317,11 @@ def mini_tickets(c, t, front):
     k = t - E["stamp"]
     if k < 0: return
     r = np.random.default_rng(11)
-    for i in range(26):
-        x, v, sz, ph, w1, w2, d = r.uniform(-60, 1140), r.uniform(900, 1500), r.uniform(.6, 1.35), r.uniform(0, 6), r.uniform(5, 11), r.uniform(2, 5), r.uniform(0, .25)
+    for i in range(34):
+        x, v, sz, ph, w1, w2, d = r.uniform(-60, 1140), r.uniform(1300, 2300), r.uniform(.7, 1.45), r.uniform(0, 6), r.uniform(5, 11), r.uniform(2, 5), r.uniform(0, .16)
         if (i % 4 == 0) != front: continue
         if front: sz *= 1.7; v *= 1.5; x = -40 if i % 8 == 0 else 1110
-        y = -160 + v * (k - d) - 0 * k; q = k - d
+        q = k - d; y = -90 + v * q * (1 - .35 * min(q, 1))
         if q < 0 or y > 2100: continue
         c.save(); c.translate(x + 46 * math.sin(ph + 4 * q), y); c.concat(mat(rot(math.degrees(w1 * q + ph) % 360, 30 * math.sin(ph), math.degrees(w2 * q + ph)) * np.array([[1, 1, 0], [1, 1, 0], [.0008, .0008, 0]]) + np.diag([0, 0, 1.0])))
         c.scale(sz, sz); bl = 7 if front else 0; col = mix(SAGE_LO, SAGE_HI, .5 + .5 * math.sin(w1 * q + ph)); c.drawPath(ticket_path(104, 48, 6, 6), fill(col, 1, bl)); c.restore()
@@ -325,17 +331,17 @@ def ticket(c, t):
     s = spring(k + .27, 2.5, .46); hit = t - E["stamp"]; tear = u01(t, 17.60, .26); w, h = 800, 300; imp = 1 + (-.07 * math.exp(-hit * 13) * math.cos(hit * 34) if hit >= 0 else 0)
     for part in ((0, 1) if tear > 0 else (2,)):
         c.save(); R = rot((1 - s) * 200, (1 - s) * -120 + 5 * math.sin(t * 2.2), -5 + (1 - s) * 50 + (part == 0) * -10 * icubic(tear) + (part == 1) * 28 * icubic(tear))
-        X, Y = 540 + (1 - s) * 760 + (-900 * iexpo(tear) if part == 0 else 760 * iexpo(tear) if part == 1 else 0), 1416 + (1 - s) * 520 + (260 * iexpo(tear) if part == 1 else 0)
+        X, Y = 540 + (1 - s) * 760 + (-900 * iexpo(tear) if part == 0 else 760 * iexpo(tear) if part == 1 else 0), 1424 + (1 - s) * (520 if s < 1 else 60) + (260 * iexpo(tear) if part == 1 else 0)
         c.concat(mat(plane(R @ np.diag([imp, imp, 1]), 0, X, Y, -(1 - s) * 200)))
         if part < 2: X0 = -w / 2 + w * .70; c.clipRect(skia.Rect.MakeLTRB(-w, -h, X0, h) if part == 0 else skia.Rect.MakeLTRB(X0, -h, w, h), skia.ClipOp.kIntersect, True)
         P = ticket_path(w, h); c.save(); c.translate(10, 26); c.drawPath(P, fill("#000000", .5, 24)); c.restore()
         p = skia.Paint(AntiAlias=True); p.setShader(grad((-w / 2, -h / 2), (w / 2, h / 2), [(0, "#C9DAB0", 1), (.5, SAGE, 1), (1, "#8BA370", 1)])); c.drawPath(P, p); c.drawPath(P, line("#FFFFFF", 2, .35))
         X0 = -w / 2 + w * .70; dp = line(INK, 4, .75, skia.Paint.kButt_Cap); dp.setPathEffect(skia.DashPathEffect.Make([13, 11], 0)); c.drawLine(X0, -h / 2 + 42, X0, h / 2 - 42, dp)
-        SB.draw(c, "ULAZNICA", -w / 2 + 48, -h / 2 + 66, 30, fill(INK, .85), .16); ANTON.draw(c, "GRAND PRIX", -w / 2 + 46, 54, 118, fill(INK), .01); SB.draw(c, "20.02.   HALA SLODES", -w / 2 + 48, 112, 32, fill(INK, .9), .03)
+        SB.draw(c, "ULAZNICA", -w / 2 + 48, -h / 2 + 66, 30, fill(INK, .85), .16); ANTON.draw(c, "GRAND PRIX", -w / 2 + 46, 54, 112, fill(INK), .01); SB.draw(c, "20.02.   HALA SLODES", -w / 2 + 48, 112, 32, fill(INK, .9), .03)
         r = np.random.default_rng(3); y = -h / 2 + 44
         while y < h / 2 - 46: q = float(r.choice([4, 7, 11])); c.drawRect(skia.Rect.MakeXYWH(w / 2 - 64, y, 34, q), fill(INK, .9)); y += q + float(r.choice([5, 8]))
         if hit > -.10:                                                   # rubber stamp: comes from the lens, slams, leaves ink
-            z = lerp(3.2, 1, icubic(u01(hit, -.10, .10))) if hit < 0 else 1; a = u01(hit, -.10, .05); cx = X0 + 84; c.save(); c.translate(cx, 0); c.rotate(-13); c.scale(z, z); c.saveLayer(None, skia.Paint(Alphaf=a))
+            v = icubic(u01(hit, -.10, .10)); z = lerp(2.3, 1, v); a = u01(hit, -.10, .05); cx = X0 + 158; c.save(); c.translate(cx, 34 + 190 * (1 - v)); c.rotate(-13); c.scale(z, z); c.saveLayer(None, skia.Paint(Alphaf=a))
             c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-104, -78, 208, 156), 18, 18), fill(INK)); c.drawRRect(skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-94, -68, 188, 136), 12, 12), line(BONE, 4)); ANTON.draw(c, "0 €", 0, 46, 124, fill(BONE), .02, .5); c.restore(); c.restore()
         if tear == 0 and k > .1: 
             c.save(); c.clipPath(P, skia.ClipOp.kIntersect, True); sx = lerp(-900, 900, u01(k, .20, .5)); q = skia.Paint(AntiAlias=True); q.setShader(grad((sx - 90, -30), (sx + 90, 30), [(0, "#FFFFFF", 0), (.5, "#FFFFFF", .55), (1, "#FFFFFF", 0)])); c.drawRect(skia.Rect.MakeLTRB(-w, -h, w, h), q); c.restore()
@@ -348,7 +354,7 @@ def search(c, t):
     k = t - E["search"]
     if k < 0 or t > E["search_out"] + .2: return
     s = spring(k, 3.2, .52); o = iexpo(u01(t, E["search_out"] - .02, .18)); g = oback(u01(t, 18.60, .26), 1.3) if t > 18.6 else 0; W, H = 840, 112; ck = t - E["check"]; pr = t - E["click"]
-    c.save(); c.translate(540, 1296 + (1 - s) * 260 + 40 * o); c.scale(lerp(.86, 1, s) * (1 - .25 * o), lerp(.86, 1, s) * (1 - .25 * o)); c.saveLayer(None, skia.Paint(Alphaf=min(1, k / .06) * (1 - o)))
+    c.save(); c.translate(540, 1312 + (1 - s) * 260 + 40 * o); c.scale(lerp(.86, 1, s) * (1 - .25 * o), lerp(.86, 1, s) * (1 - .25 * o)); c.saveLayer(None, skia.Paint(Alphaf=min(1, k / .06) * (1 - o)))
     full = H + 172 * g; R = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(-W / 2, -H / 2, W, full), 44, 44); c.save(); c.translate(0, 22); c.drawRRect(R, fill("#000000", .5, 26)); c.restore(); c.drawRRect(R, fill(BONE))
     c.drawCircle(-W / 2 + 62, -4, 17, line(INK, 6)); c.drawLine(-W / 2 + 75, 10, -W / 2 + 88, 23, line(INK, 7))
     n = int(round(len(URL) * u01(t, E["type"][0], E["type"][1] - E["type"][0]))); w = SB.draw(c, URL[:n], -W / 2 + 116, 18, 52, fill(INK), .0) if n else 0
@@ -373,7 +379,7 @@ def pin_path(h):
     r = h * .33; p = skia.Path(); a = 38; cy = -h / 2 + r; p.arcTo(skia.Rect.MakeLTRB(-r, cy - r, r, cy + r), 180 - a, 180 + 2 * a, True); p.quadTo(r * .55, h * .22, 0, h / 2); p.quadTo(-r * .55, h * .22, -r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))); p.close()
     q = skia.Path(); q.addCircle(0, cy, r * .44); return skia.Op(p, q, skia.PathOp.kDifference_PathOp)
 def sign_final(c, t):
-    f = E["hall"] - .22
+    f = E["hall"] - .36
     for i, (ch, p, x, y, h) in enumerate(SD2):
         t0 = E["date"] - .16 + i * .028; o = u01(t, f - .08 + i * .022, .13)
         if t < t0 or o >= 1: continue
@@ -402,7 +408,7 @@ def sign_final(c, t):
 # ------------------------------------------------------------------ 11. closing board
 def board(c, t):
     k = t - E["card"]
-    rows = (("CSS GRAND PRIX", 92, 262, .00, 28), ("20.02.", 250, 470, .07, 46), ("HALA SLODES", 120, 672, .14, 28))
+    rows = (("CSS GRAND PRIX", 86, 268, .00, 28), ("20.02.", 232, 464, .06, 46), ("HALA SLODES", 112, 654, .12, 28))
     for j, (tx, size, y, d, dep) in enumerate(rows):
         gs, w = ANTON.glyphs(tx, size, .012)
         for i, (ch, p, x, yy, h) in enumerate(layout(ANTON, tx, size, 64 + w / 2, y)):
@@ -412,5 +418,5 @@ def board(c, t):
             letter(c, p, x, yy, h, depth=dep, rx=max(-88 * (1 - s), -87), dz=max((1 - s) * 60, 0), sweep=sw, face=("#4B5C41", "#35432E", "#263021") if dark else (SAGE_HI, SAGE, SAGE_LO), side=("#0C100B", "#1A2117") if dark else ("#141B13", "#4E6140"), shadow=.4)
     u = oexpo(u01(k, .26, .34))
     if u > 0:
-        w = SB.glyphs("smoothcomp.com", 44)[1] + 176; c.save(); c.translate(62, 768 + 30 * (1 - u)); c.saveLayer(None, skia.Paint(Alphaf=u)); r = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(0, 0, w * lerp(.7, 1, u), 84), 42, 42); c.save(); c.translate(0, 10); c.drawRRect(r, fill("#000000", .35, 12)); c.restore(); c.drawRRect(r, fill(BONE))
+        w = SB.glyphs("smoothcomp.com", 44)[1] + 176; c.save(); c.translate(62, 746 + 30 * (1 - u)); c.saveLayer(None, skia.Paint(Alphaf=u)); r = skia.RRect.MakeRectXY(skia.Rect.MakeXYWH(0, 0, w * lerp(.7, 1, u), 84), 42, 42); c.save(); c.translate(0, 10); c.drawRRect(r, fill("#000000", .35, 12)); c.restore(); c.drawRRect(r, fill(BONE))
         c.drawCircle(46, 40, 13, line(INK, 5)); c.drawLine(56, 51, 66, 61, line(INK, 6)); SB.draw(c, "smoothcomp.com", 92, 57, 44, fill(INK)); c.restore(); c.restore()
