@@ -3,3 +3,7 @@ deliverables/*/Media/*.mov
 __pycache__/
 *.pyc
 deliverables/*.zip
+
+edit/__pycache__/
+*.mp4
+*.wav
