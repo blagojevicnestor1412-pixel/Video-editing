@@ -15,7 +15,7 @@ ZA PREMIERE (ako hoces nesto da menjas)
   Titl_Edit_Grade.cube                      LUT kojim je radjen kolor
 
 UVOZ
-  1. Ima dva ZIP-a (1of2 i 2of2). Raspakuj OBA u  C:\  tako da dobijes jedan folder
+  1. Ima tri ZIP-a (1of2, 2a_grafika, 2b_titlovi). Raspakuj SVA TRI u  C:\  tako da dobijes jedan folder
      C:\Titl_Edit_HD  i u njemu XML i folder Media sa 6 fajlova.
   2. Premiere: File > Import > Titl_Edit_HD.xml. Dobijas novu sekvencu, stari projekat se ne dira.
   3. Ako si raspakovao negde drugde, Premiere pita gde su fajlovi: Locate > folder Media.
