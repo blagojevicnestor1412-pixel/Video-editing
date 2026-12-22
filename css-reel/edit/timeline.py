@@ -14,7 +14,7 @@ def b(k):
 SPEECH = [(0.28, 9.45, 0.00), (9.75, 16.86, 9.17), (17.24, 18.80, 16.28), (18.92, 23.38, 17.84), (23.82, 24.78, 22.30)]
 
 # talking-head picture: (first output frame, last+1, source offset)
-AROLL = [(0, 37, 14), (54, 181, 14), (373, 459, 14), (459, 814, 29), (814, 892, 48), (892, 1098, 54), (1098, 1171, 76)]
+AROLL = [(0, 181, 14), (373, 459, 14), (459, 814, 29), (814, 892, 48), (892, 1098, 54), (1098, 1171, 76)]
 
 
 def s2o(t):
@@ -26,7 +26,7 @@ def s2o(t):
 
 
 E = dict(
-    slash=b(3), five=[b(4), b(4) + .10, b(4) + .19, b(4) + .29], flip=b(7), broll=3.62, freeze=b(11), release=b(13),
+    sign=1.28, five=[b(4), b(4) + .10, b(4) + .19, b(4) + .29], flip=b(7), broll=3.62, freeze=b(11), release=b(13),
     floor1=[5.20, 5.52, 5.74], floor2=b(18.5), aroll=7.46, ruler_in=7.56, ruler_run=7.90, kilo=b(24), ruler_out=9.02,
     zoom_in=9.29, grand=b(27), prix=b(28), insert=b(31), cut2=b(32), rr_in=12.16, rr=b(34), edges=13.88, all=14.50, rr_out=b(41),
     ticket=b(45), stamp=b(47), search=17.96, type=(18.08, 18.60), click=b(51.5), check=b(52), search_out=19.30,
@@ -48,7 +48,25 @@ def captions(src, dst):
     json.dump({"_comment": "titl captions retimed to the edit", "video": v, "chunks": out}, open(dst, "w"), ensure_ascii=False, indent=1)
 
 
+# V2 rule: graphics on = captions off. Windows run from the first to the last visible graphics frame; the breaks
+# between neighbouring graphics (all under half a second) belong to the window, so no caption flickers in between.
+MG_WINDOWS = [(E["sign"], 14.98), (16.28, N / FPS)]
+
+
+def captions_v2(src, dst):
+    """same captions, same timing; whatever is spoken under a graphic is dropped"""
+    d = json.load(open(src)); out = []
+    for c in d["chunks"]:
+        a = c["words"][0][1]
+        if any(x <= a < z for x, z in MG_WINDOWS): continue
+        nxt = min([x for x, _ in MG_WINDOWS if x > a] + [1e9]); follow = [k for k in d["chunks"] if k["words"][0][1] > a][:1]
+        if follow and follow[0]["words"][0][1] >= nxt - 1e-6: c = dict(c, end=nxt)          # last caption leaves (with its own exit) on the frame before the graphic
+        out.append(c)
+    json.dump(dict(d, _comment="V2: captions only where no motion graphic is on screen", chunks=out), open(dst, "w"), ensure_ascii=False, indent=1)
+
+
 if __name__ == "__main__":
     captions(HERE + "/../data/titl/captions.json", HERE + "/captions_edit.json")
+    captions_v2(HERE + "/captions_edit.json", HERE + "/captions_v2.json")
     for k, v in E.items():
         print(k, v if not isinstance(v, float) else round(v, 3), end=" | ")

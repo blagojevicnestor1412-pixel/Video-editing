@@ -129,7 +129,7 @@ def fit(font, text, width, track=.012): return 100 * width / font.glyphs(text, 1
 S500 = layout(ANTON, "500€", 392, 566, 292); SDAT = layout(ANTON, "20.02.", fit(ANTON, "20.02.", 846), 566, 286)
 DIG = {d: layout(ANTON, d, 392, 0, 0)[0][1] for d in "0123456789"}
 def sign_money(c, t):
-    if t < E["slash"] or t > E["broll"] + .1: return
+    if t < E["sign"] - 1e-6 or t > E["broll"] + .1: return
     f0 = E["flip"]
     for i, (ch, p, x, y, h) in enumerate(S500):
         lock = E["five"][i]; out = u01(t, f0 - .20 + i * .035, .15)
@@ -138,8 +138,8 @@ def sign_money(c, t):
         if t < lock:                                                      # reel: digits tumble, slowing into the lock
             v = (lock - t) * 15; k = int(v); fr = v - k; rx = -(fr * 150 - 75) * min(1, (lock - t) / .06 + .4)
             if ch != "€": p = DIG[str((int(ch) + k * 3 + 1) % 10)] if k > 0 or fr > .5 else p
-            dz = 60 + 180 * ocubic(min((lock - t) / .35, 1)); a = min(1, (t - E["slash"]) / .05)
-            letter(c, p, x, y, h, rx=rx, dz=dz, a=a)
+            dz = 60 + 180 * ocubic(min((lock - t) / .35, 1)); q = t - E["sign"] - i * .022; a = u01(q, -.005, .05)                    # rolls down into place while it spins
+            letter(c, p, x, y - 300 * (1 - oexpo(u01(q, 0, .24))), h, rx=rx, dz=dz, a=a)
         else:
             s = spring(t - lock, 4.2, .33); sw = lerp(-100, 1300, u01(t, E["five"][3] + .12, .42)) if t > E["five"][3] + .1 else None
             letter(c, p, x, y, h, rx=rx + (1 - s) * 26, dz=max(0, (1 - s) * 70), sweep=sw)

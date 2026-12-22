@@ -1,0 +1,78 @@
+{
+ "_comment": "V2: captions only where no motion graphic is on screen",
+ "video": {
+  "width": 2160,
+  "height": 3840,
+  "fps": 50.0,
+  "duration_frames": 1171
+ },
+ "chunks": [
+  {
+   "words": [
+    [
+     "Ko",
+     0.121
+    ],
+    [
+     "hoće",
+     0.242
+    ]
+   ],
+   "spoken_end": 0.462
+  },
+  {
+   "words": [
+    [
+     "da",
+     0.503
+    ],
+    [
+     "vidi",
+     0.563
+    ]
+   ],
+   "spoken_end": 0.723
+  },
+  {
+   "words": [
+    [
+     "pravo*",
+     0.763
+    ],
+    [
+     "klanje*",
+     1.024
+    ]
+   ],
+   "spoken_end": 1.265,
+   "end": 1.28
+  },
+  {
+   "words": [
+    [
+     "da",
+     15.038
+    ],
+    [
+     "pokažeš",
+     15.159
+    ]
+   ],
+   "spoken_end": 15.519
+  },
+  {
+   "words": [
+    [
+     "šta",
+     15.659
+    ],
+    [
+     "umeš",
+     15.88
+    ]
+   ],
+   "spoken_end": 16.14,
+   "end": 16.28
+  }
+ ]
+}

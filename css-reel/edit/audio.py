@@ -201,7 +201,7 @@ def music():
     m = dr.x + (bs.x + tn.x * .9) * side[:, None]
     lo = lp(m, 260, 4); g = np.interp(tt, [b(11) - .02, b(11) + .10, b(13) + .25, b(13) + .38], [0, 1, 1, 0])
     m = m * (1 - g[:, None]) + lo * g[:, None] * 1.3
-    cut = np.interp(tt, [b(3) - .10, b(3) - .07, b(3) + .02, b(4) - .01, b(4), b(59.72), b(59.76), b(60) + 2.2 * Q, b(62)], [1, 0, .12, .12, 1, 1, 0, 0, 1])
+    cut = np.interp(tt, [0, b(3), b(4) - .06, b(4) - .01, b(4), b(59.72), b(59.76), b(60) + 2.2 * Q, b(62)], [1, 1, .35, .35, 1, 1, 0, 0, 1])
     m = m * np.where(tt < b(62) - .012, cut, 1)[:, None]
     m = np.stack([drive(m[:, c] * .9, 1.25) for c in (0, 1)], 1)
     x = int(.012 * SR); m[:x] *= np.linspace(0, 1, x)[:, None]
@@ -214,9 +214,8 @@ def sfx():
     s = Bus(); e = E
     imp = boom()
     s.add(0.0, whoosh(.40, 2500, 300, .12), .30)                          # lands out of the loop whip
-    s.add(e["slash"] - .98, riser(.96), .34); s.add(.76 - .16, whoosh(.32, 400, 6500), .5)
-    s.add(e["slash"] - .015, slash(), .85); s.add(e["slash"], imp, .80); s.add(e["slash"], subdrop(), .5)
-    for i in range(9): s.add(1.14 + i * .034, tick(1700 + 90 * i), .13, -.5 + i * .11)     # 500 reels
+    riser(.96), whoosh(.32, 400, 6500), slash(), subdrop()                # V1 hook cut, not used: only keeps the noise generator in step, so every later sound is the V1 sound
+    for i in range(9): s.add(e["sign"] + .01 + i * .034, tick(1700 + 90 * i), .13, -.5 + i * .11)     # 500 reels
     for i, t in enumerate(e["five"]): s.add(t, clang(300 - 26 * i), .44 if i else .60, -.45 + .3 * i)
     s.add(e["five"][3] + .14, bell(1396.9, 1.0), .10); s.add(e["five"][0], imp, .42)
     for i in range(10): s.add(e["flip"] - .20 + i * .030, flap(), .34, -.5 + i * .11)
@@ -262,6 +261,7 @@ def sfx():
     s.add(e["brutal"], imp, .66); s.add(e["brutal"] - .24, whoosh(.3, 500, 4200, .7), .3)
     s.add(e["loop"] - .10, whoosh(.40, 300, 6500, .85), .55)
     amb = lp(hp(noise(len(s.x)), 90), 500) * .006; s.x += st(amb)
+    s.add(e["sign"] - .02, whoosh(.24, 3200, 600, .55), .16)              # soft air under the pull-back to the sign
     return s.x[:L]
 
 

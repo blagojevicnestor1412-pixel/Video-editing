@@ -30,14 +30,11 @@ def a_src(f):
         if a <= f < z: return min(f + o, 1238)
 def pw(t, pts):
     return float(np.interp(t, [p[0] for p in pts], [p[1] for p in pts]))
-HOOK = [(.72, 286), (E["slash"], 305), (E["slash"] + .30, 311)]
 B1 = [(3.60, 330), (3.80, 341), (E["freeze"], 352), (E["release"], 352), (4.93, 362), (5.12, 385)]
 B2 = [(5.12, 205), (5.60, 224), (6.30, 246), (6.77, 262), (7.12, 280), (7.48, 302)]
 INS = [(E["insert"], 313), (E["cut2"], 324), (E["rr_in"] + .1, 330)]
 def shot(t):
     f = int(round(t * FPS))
-    if t < E["slash"] - 1e-6 and f >= 37: return "hook"
-    if f < 37: return "open"
     if f < 181: return "sign"
     if t < E["freeze"] - 1e-6: return "b1"
     if t < E["release"] - 1e-6: return "freeze"
@@ -53,7 +50,7 @@ def shot(t):
     return "end"
 
 
-HITS = [(E["slash"], 24, 1), (E["five"][0], 13, 2), (E["five"][2], 7, 3), (E["flip"], 13, 4), (E["freeze"], 10, 5), (E["floor1"][0], 9, 6), (E["floor1"][1], 9, 7), (E["floor1"][2], 11, 8),
+HITS = [(E["five"][0], 13, 2), (E["five"][2], 7, 3), (E["flip"], 13, 4), (E["freeze"], 10, 5), (E["floor1"][0], 9, 6), (E["floor1"][1], 9, 7), (E["floor1"][2], 11, 8),
         (E["floor2"], 17, 9), (E["kilo"], 18, 10), (E["grand"], 19, 11), (E["prix"], 21, 12), (E["cut2"], 16, 13), (E["rr_out"], 9, 14), (E["ticket"], 6, 15), (E["stamp"], 19, 16), (E["date"], 16, 17), (E["hall"], 19, 18), (E["bam"], 46, 19), (E["brutal"], 17, 20)]
 JUMP = sorted([h[0] for h in HITS] + [2.0, E["insert"]])
 def side(t, q):
@@ -76,7 +73,7 @@ class Scene:
         s.work, s.prev = work, prev; s.k = .5 if prev else k; s.W, s.H = int(1080 * s.k), int(1920 * s.k); s.dir = f"{work}/frames/" + ("prev" if prev else "full")
         s.S, s.Si = np.diag([s.k, s.k, 1.0]), np.diag([1 / s.k, 1 / s.k, 1.0]); s.cache = {}
         tr = np.load(work + "/track.npz"); s.tr = {k: tr[k] for k in tr.files}; lg = np.load(work + "/logo.npy"); s.logo = lambda n: (np.interp(n, lg[:, 0], cv2.GaussianBlur(lg[:, 1:2], (1, 5), 0)[:, 0]), np.interp(n, lg[:, 0], cv2.GaussianBlur(lg[:, 2:3], (1, 5), 0)[:, 0]))
-        v, ch = load_chunks(HERE + "/captions_edit.json"); s.caps = CaptionRenderer(ch, s.W, s.H, FPS, style={"red": (0xA1 / 255, 0xB7 / 255, 0x88 / 255)})
+        v, ch = load_chunks(HERE + "/captions_v2.json"); s.caps = CaptionRenderer(ch, s.W, s.H, FPS, style={"red": (0xA1 / 255, 0xB7 / 255, 0x88 / 255)})
         yy, xx = np.mgrid[0:s.H, 0:s.W].astype(np.float32); d = np.hypot((xx / s.W - .5) * .85, (yy / s.H - .47)) / .62; s.vig = (1 - .20 * np.clip(d - .35, 0, 1) ** 1.6)[..., None].astype(np.float32); s.yy = yy[:, :1] / s.k; s.xx = xx / s.k; s.yfull = yy / s.k; del xx, yy
         r = np.random.default_rng(5); g = r.standard_normal((s.H + 128, s.W + 128)).astype(np.float32); g = cv2.GaussianBlur(g, (0, 0), .55 * s.k) if s.k > 1 else g; s.grain = (g / g.std() * 1.9)[..., None]
         s.shards = s.make_shards(); s.fz = None
@@ -126,10 +123,11 @@ class Scene:
     # -------------------------------------------------------------- camera (1080x1920 space, source -> output)
     def cam(s, t, name=None):
         name = name or shot(t); sx, sy, sr = shake(t)
-        if name == "open":
-            z = 1.02 + .30 * oexpo(u01(t, -.03, .34)) + .10 * ocubic(u01(t, .1, .62)) + .5 * icubic(u01(t, .60, .14)); hx = float(np.interp(t * FPS + 14, [14, 17, 20, 24, 28, 34], [330, 400, 445, 553, 600, 603])); p = (hx, 640, min(545, hx * z), 690, z)
-        elif name == "sign":
-            z = lerp(1.075, 1.115, u01(t, E["slash"], .9)) if t < 2.0 else lerp(1.19, 1.235, u01(t, 2.0, 1.4)) + .06 * math.exp(-max(t - 2.0, 0) * 14); z += .9 * icubic(u01(t, 3.46, .16)); y = 0 if t < 2 else 18
+        if name == "sign":
+            if t < E["sign"] + .30:
+                w = ocubic(u01(t, E["sign"] - .04, .32)); zo = 1.02 + .17 * oexpo(u01(t, -.03, .36)) + .05 * u01(t, .15, 1.15); tx = min(0, max(1080 - 1080 * zo, 545 - 592 * zo)); zs = lerp(1.075, 1.115, u01(t, E["sign"], .8))
+                return cammat(0, 640, tx + sx, 690 + sy, zo, sr) * (1 - w) + cammat(566, 0, 540 + sx, sy, zs, sr) * w
+            z = lerp(1.075, 1.115, u01(t, E["sign"], .8)) if t < 2.0 else lerp(1.19, 1.235, u01(t, 2.0, 1.4)) + .06 * math.exp(-max(t - 2.0, 0) * 14); z += .9 * icubic(u01(t, 3.46, .16)); y = 0 if t < 2 else 18
             p = (566, y, 540, 0 if t < 3.46 else -500 * icubic(u01(t, 3.46, .16)), z)
         elif name == "kilo": k = t - E["kilo"]; z = 1.03 + .035 * u01(t, 7.46, 1.3) + .7 * (1 - oexpo(u01(t, 7.44, .26))) + (.075 * math.exp(-k * 5) if k >= 0 else 0); p = (545, 700, 540, 700, z)
         elif name == "gp":
@@ -139,12 +137,11 @@ class Scene:
             n = t * FPS + 29; hx = 590; k = mg.rr_token(t)
             if t < E["rr_out"] - .4: z = lerp(1.0, .60, k)
             else: z = lerp(1.05 + .10 * u01(t, E["rr_out"], 1.25), .60, k)
-            w = k; p = (hx if w > 0 else 560, 640, lerp(558, 540, w), lerp(640, 318, w), z)
+            w = k; p = (lerp(560, hx, w), 640, lerp(558, 540, w), lerp(640, 318, w), z)
         elif name == "ticket": p = (560, 640, 545, 640, 1.045 + .03 * u01(t, 16.28, 1.5) + .10 * math.exp(-max(t - 16.28, 0) * 16))
         elif name == "search": p = (565, 600, 545, 590, 1.22 + .05 * u01(t, 17.84, 1.4) - .10 * math.exp(-max(t - 17.84, 0) * 16))
         elif name == "final": p = (560, 0, 540, 0, 1.075 + .045 * u01(t, 19.3, 2.2) + .10 * math.exp(-max(t - 19.30, 0) * 16))
         elif name == "end": u = iexpo(u01(t, E["loop"] - .10, .28)); p = (lerp(540, 760, u), lerp(960, 640, u), lerp(540, 430, u), lerp(960, 690, u), 1.035 + .02 * u01(t, 22, 1) + 1.05 * u)
-        elif name == "hook": p = (600, 800, 560, 760, 1.16 + .16 * u01(t, .74, .6) + .5 * (1 - oexpo(u01(t, .70, .20))))
         elif name in ("b1", "freeze", "b1x"): p = (560, 800, 540, 800, 1.06 + .7 * (1 - oexpo(u01(t, 3.58, .26))) + (.55 * icubic(u01(t, 4.94, .17)) if t > 4.9 else 0) + .10 * (math.exp(-(t - E["release"]) * 9) if t >= E["release"] else 0))
         elif name == "b2": p = (540, 1000, 540, 1000, 1.05 + .05 * u01(t, 5.12, 2.3) + .55 * (1 - oexpo(u01(t, 5.08, .22))) + .55 * icubic(u01(t, 7.32, .14)))
         elif name == "ins": p = (700, 620, 560, 900, 1.62 + .16 * u01(t, E["insert"], .8) + .3 * math.exp(-max(t - E["insert"], 0) * 18))
@@ -171,10 +168,9 @@ class Scene:
     # -------------------------------------------------------------- plate
     def plate(s, t):
         f = int(round(t * FPS)); name = shot(t); fn = lambda q: s.cam(q, name)
-        if name == "hook": im = s.look(s.moved(s.frac(pw(t, HOOK)), fn, t), .94, .55, 1.28, .38, .25)
-        elif name in ("b1", "b1x"): im = s.look(s.moved(s.frac(pw(t, B1)), fn, t), .97, 1.02, 1.08, 0, .34)
-        elif name == "b2": im = s.look(s.moved(s.frac(pw(t, B2)), fn, t), .97, 1.02, 1.08, 0, .34)
-        elif name == "ins": im = s.look(s.moved(s.frac(pw(t, INS)), fn, t), .50, .25, 1.25, .75, .2)
+        if name in ("b1", "b1x"): im = s.look(s.moved(s.frac(pw(t, B1)), fn, t), .97, 1.02, 1.08)
+        elif name == "b2": im = s.look(s.moved(s.frac(pw(t, B2)), fn, t), .97, 1.02, 1.08)
+        elif name == "ins": im = s.look(s.moved(s.frac(pw(t, INS)), fn, t), .50, .25, 1.25, .75)
         elif name == "freeze":
             bg, m, o = s.freeze_parts(); im = s.warp(bg, s.fz_cam(t, "bg"), soft=True).astype(np.float32); M = s.fz_cam(t, "fg"); u = u01(t, E["freeze"], .06)
             src = s.look(s.img(352), 1.05, 1.05, 1.10); O = s.warp(o, M, cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255 * u; im = im * (1 - O) + np.array([0x88, 0xB7, 0xA1], np.float32) * O; A = s.warp(m, M, cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255; im = im * (1 - A) + s.warp(src, M).astype(np.float32) * A; im = np.clip(im, 0, 255).astype(np.uint8)
@@ -185,37 +181,22 @@ class Scene:
                 if u > 0: A = s.warp(s.mat(min(n, 841)), fn(t), cv2.BORDER_REPLICATE)[..., None].astype(np.float32) / 255; A = np.minimum(A + 0, 1); w = 1 - u * (1 - A); g = im.astype(np.float32); l = (g @ np.array([.114, .587, .299], np.float32))[..., None]; g = g * A + (g * .55 + l * np.array([.42, .47, .43], np.float32)) * (1 - A) * u + g * (1 - A) * (1 - u); im = np.clip(g * w, 0, 255).astype(np.uint8)
         if name == "gp" and 9.30 < t < 9.70:
             lx, ly = s.logo(t * FPS + 29); q = fn(t) @ np.array([lx, ly, 1]); z = fn(t)[0, 0]; X = lerp(-330, 330, u01(t, 9.33, .30)) * z; g = np.exp(-(((s.xx - q[0]) + .45 * (s.yfull - q[1]) - X) / (34 * z)) ** 2) * (np.abs(s.yfull - q[1]) < 110 * z); f_ = im.astype(np.float32); l = np.clip((f_.max(2) - 60) / 120, 0, 1); im = np.clip(f_ + (g * l * 150)[..., None], 0, 255).astype(np.uint8)
-        d, cx, cy, hw = 0, 540, 1350, 330                                 # the shirt print sinks into the black shirt while an interface sits on it
-        if name == "kilo": d = u01(t, E["ruler_in"], .2) * (1 - u01(t, E["ruler_out"] + .06, .09)); cx = 550
-        elif name == "ticket": d = u01(t, 16.34, .16); cx, hw = 430, 380
-        elif name == "search": d = 1; cx, cy, hw = 480, 1390, 350
+        d, cx, cy, hw, hh = 0, 540, 1350, 330, 130                                 # the shirt print sinks into the black shirt while an interface sits on it
+        if name == "kilo": d = u01(t, E["ruler_in"], .2) * (1 - u01(t, E["ruler_out"] + .06, .09)); cx, cy, hw, hh = 550, 1290, 350, 200
+        elif name == "ticket": d = u01(t, 16.30, .14); cx, cy, hw, hh = 430, 1320, 390, 170
+        elif name == "search": d = 1; cx, cy, hw, hh = 480, 1390, 360, 160
         elif name == "final" and t < 19.5: d = 1 - u01(t, 19.32, .14); cx, cy, hw = 500, 1370, 340
         if d > 0:
-            X = np.clip((np.abs(s.xx - cx) - hw + 60) / 150, 0, 1); Y = np.clip((np.abs(s.yfull - cy) - 130) / 130, 0, 1); m = (1 - X * X * (3 - 2 * X)) * (1 - Y * Y * (3 - 2 * Y)) * .93 * d; im = np.clip(im.astype(np.float32) * (1 - m[..., None]) + np.array([14, 12, 12], np.float32) * m[..., None], 0, 255).astype(np.uint8)
-        k = t - E["slash"]
-        if -1e-6 <= k < .32: im = s.slice(im, t, k)
+            X = np.clip((np.abs(s.xx - cx) - hw + 60) / 150, 0, 1); Y = np.clip((np.abs(s.yfull - cy) - hh) / 110, 0, 1); m = (1 - X * X * (3 - 2 * X)) * (1 - Y * Y * (3 - 2 * Y)) * .975 * d; im = np.clip(im.astype(np.float32) * (1 - m[..., None]) + np.array([14, 12, 12], np.float32) * m[..., None], 0, 255).astype(np.uint8)
         k = t - E["bam"]
         if -1e-6 <= k < .95: im = s.shatter(im, t, k)
-        ab = max((7 * math.exp(-(t - q) * 9) for q in (E["slash"], E["bam"], E["floor2"], E["prix"], E["freeze"]) if 0 <= t - q < .22), default=0) * s.k
+        ab = max((7 * math.exp(-(t - q) * 9) for q in (E["bam"], E["floor2"], E["prix"], E["freeze"]) if 0 <= t - q < .22), default=0) * s.k
         if ab > .7: h = np.float32([[1 + ab / s.W * 1.6, 0, -ab * .8], [0, 1 + ab / s.W * 1.6, -ab * 1.4]]); g = np.float32([[1 - ab / s.W * 1.2, 0, ab * .6], [0, 1 - ab / s.W * 1.2, ab]]); im = np.dstack([cv2.warpAffine(im[..., 0], g, (s.W, s.H), borderMode=cv2.BORDER_REPLICATE), im[..., 1], cv2.warpAffine(im[..., 2], h, (s.W, s.H), borderMode=cv2.BORDER_REPLICATE)])
         im = im.astype(np.float32) * s.vig
-        fl = sum(a * math.exp(-(t - q) * d) for q, a, d in ((E["slash"], .55, 26), (E["freeze"], .85, 22), (E["release"], .30, 24), (E["grand"], .16, 26), (E["prix"], .20, 26), (E["stamp"], .18, 26), (E["bam"], .95, 13), (E["insert"], .35, 30), (E["kilo"], .18, 26)) if -1e-6 <= t - q < .4)
+        fl = sum(a * math.exp(-(t - q) * d) for q, a, d in ((E["freeze"], .85, 22), (E["release"], .30, 24), (E["grand"], .16, 26), (E["prix"], .20, 26), (E["stamp"], .18, 26), (E["bam"], .95, 13), (E["insert"], .35, 30), (E["kilo"], .18, 26)) if -1e-6 <= t - q < .4)
         if fl > .01: im = im + (np.array([236, 250, 244], np.float32) - im) * min(fl, 1)
         oy, ox = (f * 53) % 127, (f * 89) % 127; l = im[..., 1:2]; im += s.grain[oy:oy + s.H, ox:ox + s.W] * (.55 + .45 * (1 - np.abs(l / 127.5 - 1)))
         return np.clip(im + .5, 0, 255).astype(np.uint8)
-
-    def slice(s, under, t, k):
-        """'klanje': the frame itself is cut along a blade line and the halves slide off"""
-        top = s.look(s.moved(s.frac(pw(t, HOOK)), lambda q: s.cam(q, "hook"), t), .94, .55, 1.28, .38, .25); out = cv2.cvtColor(under, cv2.COLOR_BGR2BGRA); src = skia.Image.fromarray(cv2.cvtColor(top, cv2.COLOR_BGR2BGRA).copy(), colorType=skia.kBGRA_8888_ColorType, copy=True)
-        with skia.Surface(out, colorType=skia.kBGRA_8888_ColorType, alphaType=skia.kPremul_AlphaType) as c:
-            for sg in (-1, 1):
-                P, d, r = s.half(k, sg); c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); z = 1 + .09 * oexpo(u01(k, 0, .1)); c.scale(z, z); c.translate(-540, -960); c.drawPath(P, mg.fill("#000000", .75, 26)); c.clipPath(P, skia.ClipOp.kIntersect, True); c.scale(1 / s.k, 1 / s.k); c.drawImage(src, 0, 0); c.restore()
-                c.save(); c.scale(s.k, s.k); c.translate(*d); c.translate(540, 960); c.rotate(r); c.translate(-540, -960); c.drawLine(*s.CA, *s.CB, mg.line("#F4FBEA", 4 * (1 - u01(k, .05, .25)) + 2, .95)); c.restore()
-        return cv2.cvtColor(out, cv2.COLOR_BGRA2BGR)
-    CA, CB = (-300, 1290), (1380, 470)
-    def half(s, k, sg):
-        A, B = np.array(s.CA, float), np.array(s.CB, float); D = (B - A) / np.hypot(*(B - A)); n = np.array([-D[1], D[0]]) * sg; e = .012 * u01(k, 0, .06) + 1.0 * icubic(u01(k, .03, .27)); d = n * 1250 * e + D * sg * (26 * oexpo(u01(k, 0, .07)) + 420 * icubic(u01(k, .03, .27)))
-        P = skia.Path(); P.moveTo(*A); P.lineTo(*B); P.lineTo(*(B + n * 2600)); P.lineTo(*(A + n * 2600)); P.close(); return P, d, sg * 7 * icubic(u01(k, .03, .27))
 
     def make_shards(s):
         """spider-web fracture: jittered rays crossed by broken rings, long radial splinters"""
@@ -252,7 +233,7 @@ class Scene:
         return cv2.cvtColor(out, cv2.COLOR_BGRA2BGR)
 
     # -------------------------------------------------------------- graphics
-    FAST = [(1.06, 1.95), (2.32, 2.85), (4.02, 4.25), (4.60, 4.78), (5.15, 5.95), (6.55, 6.95), (7.54, 7.8), (8.6, 9.2), (9.28, 9.7), (9.74, 10.5), (11.34, 11.5), (11.68, 12.16), (12.14, 12.95), (13.86, 14.95), (14.68, 15.05), (16.15, 16.7), (17.08, 17.9), (17.94, 18.2), (18.58, 18.9), (19.26, 20.1), (20.84, 21.6), (22.34, 22.9), (23.12, 23.42)]
+    FAST = [(1.24, 1.95), (2.32, 2.85), (4.02, 4.25), (4.60, 4.78), (5.15, 5.95), (6.55, 6.95), (7.54, 7.8), (8.6, 9.2), (9.28, 9.7), (9.74, 10.5), (11.34, 11.5), (11.68, 12.16), (12.14, 12.95), (13.86, 14.95), (14.68, 15.05), (16.15, 16.7), (17.08, 17.9), (17.94, 18.2), (18.58, 18.9), (19.26, 20.1), (20.84, 21.6), (22.34, 22.9), (23.12, 23.42)]
     def layer(s, draw, ts):
         acc = None
         for q in ts:
@@ -267,16 +248,9 @@ class Scene:
         f = int(round(t * FPS)); name = shot(t); fast = any(a <= t <= z for a, z in s.FAST); ns = (3 if s.prev else 8) if fast else 1; ts = [side(t, t + ((i + .5) / ns - .5) / FPS * .8) for i in range(ns)] if ns > 1 else [t]; back = front = mask = None; fn = lambda q: s.cam(q, name); T = lambda c, M: c.concat(mg.mat(M))
         if name == "sign":
             n = a_src(f); W = s.wallm("w1", n)
-            def back(c, q):
-                k = t - E["slash"]
-                if k < .32:
-                    P = skia.Path(); P.addRect(skia.Rect.MakeLTRB(-10, -10, 1090, 1930))
-                    for sg in (-1, 1): H, d, r = s.half(k, sg); m = skia.Matrix(); m.setRotate(r, 540, 960); m.postTranslate(*d); H.transform(m); P = skia.Op(P, H, skia.PathOp.kDifference_PathOp)
-                    c.clipPath(P, skia.ClipOp.kIntersect, True)
-                T(c, fn(q) @ W); mg.sign_money(c, q)
-            mask = n
-            front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 9) if q < 1.35 else None
-        elif name == "hook" and t > E["slash"] - .06: front = lambda c, q: mg.cut_line(c, (0, 1143), (1080, 616), q - E["slash"], 9)
+            if t >= E["sign"] - 1e-6:
+                def back(c, q): T(c, fn(q) @ W); mg.sign_money(c, q)
+                mask = n
         elif name == "freeze":
             def back(c, q): sx, sy, _ = shake(q); c.translate(sx * .5, sy * .5); mg.intro_text(c, q)
             mask = "freeze"
@@ -368,7 +342,7 @@ if __name__ == "__main__":
     if a.layers: P.update(plate=pipe(g % "plate", s.W, s.H, "rgb"), gfx=pipe(g % "gfx", s.W, s.H, "rgba"), caps=pipe(g % "caps", s.W, s.H, "cap"))
     Z = np.zeros((s.H, s.W, 4), np.uint8)
     for f in range(A, B):
-        o, pl, G, C = s.compose(f); P["final"].stdin.write(o.tobytes())
+        o, pl, G, C = s.compose(f); print("F", f, int(G[..., 3].max()) if G is not None else 0, int(round(float(C[..., 3].max()) * 255)) if C is not None else 0); P["final"].stdin.write(o.tobytes())
         if a.layers:
             P["plate"].stdin.write(pl.tobytes()); P["gfx"].stdin.write((straight(G) if G is not None else Z).tobytes())
             c = np.zeros((s.H, s.W, 4), "<u2")

@@ -10,11 +10,11 @@ from timeline import E, N
 X.W, X.H = 1080, 1920
 F = lambda t: int(round(t * 50))
 PICTURE, GFX, CAPS = "Titl_Edit_01_Picture.mp4", "Titl_Edit_02_Graphics_alpha.mov", "Titl_Edit_03_Captions_alpha.mov"
-SHOTS = [(0, "Hook - face"), (37, "Hook - fight + cut"), (55, "500 EUR / 20.02."), (181, "Fight B-roll"), (F(E["freeze"]), "Freeze frame intro"), (F(E["release"]), "Speed ramp"), (256, "Thunder Top Team / PRO"),
+SHOTS = [(0, "Hook - face"), (64, "500 EUR / 20.02."), (181, "Fight B-roll"), (F(E["freeze"]), "Freeze frame intro"), (F(E["release"]), "Speed ramp"), (256, "Thunder Top Team / PRO"),
          (373, "-91 KG"), (459, "Logo push-in + GRAND PRIX"), (F(E["insert"]), "Samo predaja"), (F(E["rr_in"]), "Round robin"), (F(E["rr_out"]), "Spotlight"), (814, "Free entry ticket"), (892, "Sign-up"), (965, "20.02. / Hala Slodes"), (1098, "BAM - glass + end board")]
-GRAPHICS = [(53, 181, "500 EUR to 20.02. (wall sign)"), (201, 239, "ALEKSA MISELJIC"), (256, 335, "THUNDER TOP TEAM (floor)"), (335, 373, "PRO (floor)"), (373, 463, "-91 KG scale"), (463, 487, "Logo focus"), (487, 567, "GRAND PRIX (wall sign)"),
+GRAPHICS = [(64, 181, "500 EUR to 20.02. (wall sign)"), (201, 239, "ALEKSA MISELJIC"), (256, 335, "THUNDER TOP TEAM (floor)"), (335, 373, "PRO (floor)"), (373, 463, "-91 KG scale"), (463, 487, "Logo focus"), (487, 567, "GRAND PRIX (wall sign)"),
             (567, 608, "POENI cut to SAMO PREDAJA"), (608, 754, "Round robin graph"), (814, 892, "Ticket 0 EUR"), (892, 975, "Smoothcomp sign-up"), (975, 1047, "20.02. (wall sign)"), (1047, 1098, "HALA SLODES pin"), (1116, N, "End board")]
-MARK = [("slash", "Cut 'klanje'"), ("five", "500 EUR lands"), ("flip", "20.02."), ("freeze", "Freeze + shutter"), ("release", "Ramp"), ("floor2", "PRO"), ("kilo", "-91 KG"), ("grand", "GRAND"), ("prix", "PRIX"), ("cut2", "POENI cut"), ("rr", "Round robin"), ("edges", "More fights"), ("stamp", "0 EUR stamp"), ("click", "Click"), ("date", "20.02."), ("hall", "Pin lands"), ("bam", "BAM"), ("brutal", "End board"), ("loop", "Loop whip")]
+MARK = [("five", "500 EUR lands"), ("flip", "20.02."), ("freeze", "Freeze + shutter"), ("release", "Ramp"), ("floor2", "PRO"), ("kilo", "-91 KG"), ("grand", "GRAND"), ("prix", "PRIX"), ("cut2", "POENI cut"), ("rr", "Round robin"), ("edges", "More fights"), ("stamp", "0 EUR stamp"), ("click", "Click"), ("date", "20.02."), ("hall", "Pin lands"), ("bam", "BAM"), ("brutal", "End board"), ("loop", "Loop whip")]
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
         v1.append(X.clipitem(f"clipitem-p{i + 1:02d}", f"SHOT {i + 1:02d} {n}", "masterclip-1", N, s, e, s, e, fl.ref("file-1", PICTURE, N, 0, True, 0)))
     for i, (s, e, n) in enumerate(GRAPHICS):
         v2.append(X.clipitem(f"clipitem-g{i + 1:02d}", f"MG {i + 1:02d} {n}", "masterclip-2", N, s, e, s, e, fl.ref("file-2", GFX, N, 0, True, 0), alpha="straight"))
-    _, ch = load_chunks(HERE + "/captions_edit.json"); r = CaptionRenderer(ch, 1080, 1920, 50); last = 0
+    _, ch = load_chunks(HERE + "/captions_v2.json"); r = CaptionRenderer(ch, 1080, 1920, 50); last = 0
     for i, c in enumerate(ch):
         s, e = r.chunk_frames(c); e = min(e + 1, N); s = max(s, last); last = e
         v3.append(X.clipitem(f"clipitem-c{i + 1:02d}", f"CAP {i + 1:02d} " + " ".join(w.text for w in c.words), "masterclip-3", N, s, e, s, e, fl.ref("file-3", CAPS, N, 0, True, 0), alpha="straight"))
