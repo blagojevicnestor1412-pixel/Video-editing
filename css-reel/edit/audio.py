@@ -294,7 +294,7 @@ if __name__ == "__main__":
     sp = speech(src, out + "/_sp.wav"); mu, fx = music(), sfx()
     def norm(x, target, name):
         sf.write(f"{out}/{name}.wav", x, SR, subtype="FLOAT"); i, _ = lufs(f"{out}/{name}.wav"); return x * 10 ** ((target - i) / 20)
-    sp = norm(sp, -15.5, "speech"); mu = norm(mu, -17.5, "music"); fx = norm(fx, -19.0, "sfx")
+    sp = norm(sp, -15.5, "speech"); mu = norm(mu, -17.5, "music"); fx = norm(fx, -19.57, "sfx")      # -19.0 in V1; the hook cut is gone, this keeps every other effect at its V1 level
     env = np.clip(follower(sp, .008, .20) / .22, 0, 1)
     mu *= 10 ** (-9.5 * env / 20)[:, None]; fx *= 10 ** (-3.0 * env / 20)[:, None]
     # keep the vocal band clear while someone speaks
