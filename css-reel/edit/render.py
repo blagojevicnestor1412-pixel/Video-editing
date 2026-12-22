@@ -284,7 +284,8 @@ class Scene:
         elif name == "search": front = lambda c, q: mg.search(c, q)
         elif name == "final":
             n = a_src(f); mask = min(n, 1150); W = s.wallm("w5", min(n, 1144))
-            def back(c, q): T(c, fn(q) @ W); mg.sign_final(c, q)
+            def back(c, q):
+                if f < 1095: T(c, fn(q) @ W); mg.sign_final(c, q)          # from 1095 the palm covers the whole wall
             if t < E["search_out"] + .2: front = lambda c, q: mg.search(c, q)
         elif name == "end" and t > E["card"] - .04:
             n = a_src(f); mask = n; W = s.wallm("w6", n); P = np.array([[1, 0, .16 * (W[0, 2])], [0, 1, .10 * W[1, 2]], [0, 0, 1]])
