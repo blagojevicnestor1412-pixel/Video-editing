@@ -88,15 +88,15 @@ def plane(R, z, X, Y, Z):
     return K @ np.stack([R[:, 0], R[:, 1], t], 1)
 
 
-def letter(c, path, X, Y, h, depth=52, rx=0, ry=0, rz=0, dz=0, a=1.0, face=(SAGE_HI, SAGE, SAGE_LO), side=("#141B13", "#4E6140"), sweep=None, shadow=.5, scale=1.0):
+def letter(c, path, X, Y, h, depth=52, rx=0, ry=0, rz=0, dz=0, a=1.0, face=(SAGE_HI, SAGE, SAGE_LO), side=("#141B13", "#4E6140"), sweep=None, shadow=.5, scale=1.0, ink="#0B0F0A", edge="#FFFFFF"):
     """path is centred on its own middle; dz lifts it off the wall towards the camera"""
     if a <= 0 or abs(rx) > 88 or abs(ry) > 88: return
     R = rot(rx, ry, rz) * 1.0; R = R @ np.diag([scale, scale, 1])
     if shadow > 0:
         c.save(); k = 1 + dz / 260; c.concat(mat(plane(R, 0, X + 12 + dz * .22, Y + 20 + dz * .42, 0)))
-        c.drawPath(path, fill("#0B0F0A", shadow * a / k, 9 + dz * .10)); c.restore()
+        c.drawPath(path, fill(ink, shadow * a / k, 9 + dz * .10)); c.restore()
         if dz < 40:                                                       # contact shadow
-            c.save(); c.concat(mat(plane(R, 0, X + 3, Y + 5, 0))); c.drawPath(path, fill("#0B0F0A", .45 * a, 3.5)); c.restore()
+            c.save(); c.concat(mat(plane(R, 0, X + 3, Y + 5, 0))); c.drawPath(path, fill(ink, .45 * a, 3.5)); c.restore()
     n = max(int(depth / 2.2), 2)
     for i in range(n):
         u = i / n; c.save(); c.concat(mat(plane(R, depth / 2 - depth * u, X, Y, -depth / 2 - dz)))
@@ -106,7 +106,7 @@ def letter(c, path, X, Y, h, depth=52, rx=0, ry=0, rz=0, dz=0, a=1.0, face=(SAGE
     cols = [mix("#000000", f, min(lit, 1)) if lit < 1 else mix(f, "#FFFFFF", min(lit - 1, .8)) for f in face]
     p = skia.Paint(AntiAlias=True); p.setShader(grad((0, -h / 2), (0, h / 2), [(0, cols[0], a), (.45, cols[1], a), (1, cols[2], a)])); c.drawPath(path, p)
     c.save(); c.clipPath(path, skia.ClipOp.kIntersect, True)
-    c.save(); c.translate(1.6, 2.2); q = line("#FFFFFF", 3.0, .55 * a, blur=.8); q.setBlendMode(skia.BlendMode.kSrcOver); c.drawPath(path, q); c.restore()
+    c.save(); c.translate(1.6, 2.2); q = line(edge, 3.0, .55 * a, blur=.8); q.setBlendMode(skia.BlendMode.kSrcOver); c.drawPath(path, q); c.restore()
     c.save(); c.translate(-1.4, -2.0); c.drawPath(path, line(side[0], 2.6, .30 * a, blur=.8)); c.restore()
     if sweep is not None:
         s = sweep - X; q = skia.Paint(AntiAlias=True)

@@ -52,6 +52,7 @@ STYLE = dict(
     # glow (sigma in em, gain = peak opacity contribution)
     glow_white=((0.04, 0.40), (0.15, 0.45)),
     glow_red=((0.04, 0.55), (0.16, 0.75)),
+    shadow=None,            # optional soft drop shadow: (sigma em, offset down em, opacity, (r, g, b))
     # motion blur
     shutter=0.5,            # fraction of a frame (180 degrees)
     mb_samples=8,
@@ -283,6 +284,12 @@ class CaptionRenderer:
         for ch in range(3):
             out[..., ch] = wc[ch] * white + rc[ch] * red + (wc[ch] * gw + rc[ch] * gr) * inv
         out[..., 3] = at + ag * inv
+        if st["shadow"]:
+            sig, dy, gain, col = st["shadow"]
+            sh = cv2.GaussianBlur(cv2.warpAffine(at, np.float32([[1, 0, 0], [0, 1, dy * S]]), at.shape[::-1]), (0, 0), sig * S) * gain * (1.0 - out[..., 3])
+            for ch in range(3):
+                out[..., ch] += col[ch] * sh
+            out[..., 3] += sh
         return out          # premultiplied
 
     def render_region(self, frame: int):
