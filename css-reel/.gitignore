@@ -7,3 +7,5 @@ deliverables/*.zip
 edit/__pycache__/
 *.mp4
 *.wav
+# review boards show people from the footage: sent to the user, never published
+deliverables/*/*.jpg
