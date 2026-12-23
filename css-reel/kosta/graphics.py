@@ -8,7 +8,7 @@ import mg
 from mg import ANTON, SB, fill, fit, grad, layout, letter, lerp, line, mat, mix, ocubic, pin_path, u01
 from tl import E
 
-BLUE, DEEP, ICE, NAVY, WHITE = "#78C2FF", "#36638A", "#D9F1FF", "#0C2033", "#F3F8FC"
+BLUE, DEEP, ICE, NAVY, WHITE = "#69B6FA", "#36638A", "#D9F1FF", "#0C2033", "#F3F8FC"
 SIDE = (mix(DEEP, "#000000", .52), DEEP)
 B_ = dict(face=(mix(BLUE, ICE, .45), BLUE, mix(BLUE, DEEP, .20)), side=SIDE, ink=NAVY, edge=ICE)
 W_ = dict(face=("#FFFFFF", WHITE, "#D3E2EE"), side=SIDE, ink=NAVY, edge="#FFFFFF")
@@ -30,11 +30,11 @@ def bar(c, x0, x1, y, w=9, a=1.0):
 
 
 # ------------------------------------------------------------------ 1-3. SLEDECI PUT? -> 20.02. -> CSS GRAND PRIX / BEOGRAD, one sign that keeps rebuilding itself
-YQ = 190; SQ = fit(ANTON, "SLEDEĆI PUT?", 948); LQ = layout(ANTON, "SLEDEĆI PUT?", SQ, 540, YQ); CQ = LQ[0][4]
-WQ, WP = (ANTON.glyphs(s, SQ, .012)[1] for s in ("SLEDEĆI PUT?", "SLEDEĆI PUT")); SHIFT = (WQ - WP) / 2
-YD = 190; SD = fit(ANTON, "20.02.", 724); LD = layout(ANTON, "20.02.", SD, 540, YD); CD = LD[0][4]
-Y1, Y2 = 142, 282; KD = 78 / CD; LC = layout(ANTON, "CSS GRAND PRIX", fit(ANTON, "CSS GRAND PRIX", 930), 540, Y2)
-WD = ANTON.glyphs("20.02.", SD * KD, .012)[1]; SB1 = 78 / ANTON.cap; WB = ANTON.glyphs("BEOGRAD", SB1, .012)[1]; GAP, PIN = 62, 62; TOT = WD + GAP + PIN + 12 + WB; XD = 540 - TOT / 2 + WD / 2; XP = 540 - TOT / 2 + WD + GAP + PIN / 2; LB = layout(ANTON, "BEOGRAD", SB1, 540 + TOT / 2 - WB / 2, Y1)
+YQ = 204; TQ = -.010; SQ = 180 / ANTON.cap; LQ = layout(ANTON, "SLEDEĆI PUT?", SQ, 540, YQ, TQ); CQ = LQ[0][4]
+WQ, WP = (ANTON.glyphs(s, SQ, TQ)[1] for s in ("SLEDEĆI PUT?", "SLEDEĆI PUT")); SHIFT = (WQ - WP) / 2
+YD = 208; XB = 500; SD = 298 / ANTON.cap; LD = layout(ANTON, "20.02.", SD, 540, YD); CD = LD[0][4]
+Y1, Y2 = 180, 330; CR = 88; KD = CR / CD; LC = layout(ANTON, "CSS GRAND PRIX", 147 / ANTON.cap, 540, Y2, TQ)
+WD = ANTON.glyphs("20.02.", SD * KD, .012)[1]; SB1 = CR / ANTON.cap; WB = ANTON.glyphs("BEOGRAD", SB1, .012)[1]; GAP, PIN = 68, 70; TOT = WD + GAP + PIN + 12 + WB; XD = 540 - TOT / 2 + WD / 2; XP = 540 - TOT / 2 + WD + GAP + PIN / 2; LB = layout(ANTON, "BEOGRAD", SB1, 540 + TOT / 2 - WB / 2, Y1)
 def sign_next(c, t):
     if t < E["next_in"] or t > E["end1"]: return
     v = ease(t, E["date"], .40); y0 = YQ + CQ / 2 + 34; yt = YD - CD / 2 - 40; yl = lerp(y0, yt, v)                    # the underline lifts the question away and pulls the date up behind it
@@ -47,7 +47,7 @@ def sign_next(c, t):
             letter(c, p, x + (SHIFT * q if ch != "?" else 26 * q), y + 16 * (1 - u) + (yl - y0), h, depth=40, rx=-74 * (1 - u), ry=50 * o, dz=26 * (1 - u), a=min(1, u * 1.9) * (1 - o) * (1 - ease(t, E["date"] + .14, .22)), shadow=.45, **W_)
         c.restore()
     if v > 0:
-        g = ease(t, E["row"], .38); o = ease(t, E["out1"], E["end1"] - E["out1"]); m = ease(t, E["city"], .34); z = lerp(1, KD, g); X = lerp(540, lerp(540, XD, m), g); Y = lerp(YD, Y1, g); c.save()
+        g = ease(t, E["row"], .38); o = ease(t, E["out1"], E["end1"] - E["out1"]); m = ease(t, E["city"], .34); z = lerp(1, KD, g); X = lerp(XB, lerp(540, XD, m), g); Y = lerp(YD, Y1, g); c.save()
         if v < 1: c.clipRect(skia.Rect.MakeLTRB(-50, yl + 4, 1130, 900))
         c.translate(X, Y + (1 - v) * 34 - 14 * o); c.scale(z, z); c.translate(-540, -YD); sw = lerp(-200, 1400, u01(t, E["date"] + .42, .62)) if g == 0 and t > E["date"] + .42 else None
         for ch, p, x, y, h in LD: letter(c, p, x, y, h, depth=lerp(50, 30 / KD * .8, g), a=1 - o, rx=62 * o, sweep=sw, shadow=.45, **B_)
@@ -57,10 +57,10 @@ def sign_next(c, t):
     if t >= E["css"]:
         for a, b, t0 in ((0, 3, E["css"]), (3, 8, E["grand"]), (8, 12, E["prix"])): fold(c, LC[a:b], t, t0, .32, .016, E["out1"], depth=40, **W_)
     if t >= E["city"]:
-        u = soft(t, E["city"] + .10, .30); o = ease(t, E["out1"], .18); letter(c, pin_path(96), XP, Y1 - 6 - 40 * (1 - u) - 14 * o, 96, depth=22, a=min(1, u * 1.8) * (1 - o), shadow=.4, **W_); fold(c, LB, t, E["city"] + .14, .28, .012, E["out1"], depth=24, **B_)
+        u = soft(t, E["city"] + .10, .30); o = ease(t, E["out1"], .18); letter(c, pin_path(108), XP, Y1 - 7 - 40 * (1 - u) - 14 * o, 108, depth=22, a=min(1, u * 1.8) * (1 - o), shadow=.4, **W_); fold(c, LB, t, E["city"] + .14, .28, .012, E["out1"], depth=24, **B_)
 
 
-# ------------------------------------------------------------------ 4. KOSTA / VIN on the ceiling beam, then TRENER / VIN ZEMUN on the wall (planes given in the tracked 720p frame, x1.5)
+# ------------------------------------------------------------------ 4. KOSTA / VIN on the ceiling beam, then VIN ZEMUN on the wall (planes given in the tracked 720p frame, x1.5)
 def quad(w, h, pts):
     A, B = [], []
     for (x, y), (X, Y) in zip([(0, 0), (w, 0), (w, h), (0, h)], [(1.5 * a, 1.5 * b) for a, b in pts]): A += [[x, y, 1, 0, 0, 0, -X * x, -X * y], [0, 0, 0, x, y, 1, -Y * x, -Y * y]]; B += [X, Y]
@@ -78,11 +78,11 @@ def name(c, t):
     if t >= E["kosta"]: rise(c, LK, t, E["kosta"], 350, depth=26, shadow=.5, **W_)
     if t >= E["vin"]: rise(c, LV, t, E["vin"], 514, .28, .02, depth=16, shadow=.45, **B_)
 QW = quad(1000, 330, [(30, 276), (700, 200), (700, 474), (30, 474)])
-TS = 74 / ANTON.cap; ZS = 112 / ANTON.cap; XR = 352; wid = lambda w, k, tr: ANTON.glyphs(w, k, tr)[1]
-LT = layout(ANTON, "TRENER", TS, XR - wid("TRENER", TS, .03) / 2, 92, .03); LV2 = layout(ANTON, "VIN", ZS, XR - wid("VIN", ZS, .02) / 2, 204, .02); LZ = layout(ANTON, "ZEMUN", ZS, 1004 - wid("ZEMUN", ZS, .02) / 2, 204, .02)
+ZS = 112 / ANTON.cap; XR = 352; wid = lambda w, k, tr: ANTON.glyphs(w, k, tr)[1]
+LV2 = layout(ANTON, "VIN", ZS, XR - wid("VIN", ZS, .02) / 2, 204, .02); LZ = layout(ANTON, "ZEMUN", ZS, 1004 - wid("ZEMUN", ZS, .02) / 2, 204, .02)
 def trainer(c, t):
     for ch, p, x, y, h in LV2: letter(c, p, x, y, h, depth=16, shadow=.42, **W_)
-    fold(c, LT, t, E["trener"], .30, .018, depth=11, shadow=.4, **B_); fold(c, LZ, t, E["zemun"], .32, .020, depth=16, shadow=.42, **W_)
+    fold(c, LZ, t, E["zemun"], .32, .020, depth=16, shadow=.42, **W_)
 QF = quad(1000, 420, [(14, 1010), (268, 930), (300, 1050), (30, 1150)])
 def mat_print(c, t, t0=14.42):
     u = ease(t, t0, .4); w = skia.Path()
@@ -109,12 +109,12 @@ def ruler(c, t):
 
 
 # ------------------------------------------------------------------ 6. three categories, one travelling accent
-CATS = ("YOUTH", "BEGINNER", "INTERMEDIATE"); CK = 92 / ANTON.cap; CW = ANTON.glyphs(CATS[2], CK, .02)[1]; CX0 = 540 - CW / 2 + 16; CY = (134, 254, 374); LCAT = [layout(ANTON, s, CK, CX0 + ANTON.glyphs(s, CK, .02)[1] / 2, y, .02) for s, y in zip(CATS, CY)]
+CATS = ("YOUTH", "BEGINNER", "INTERMEDIATE"); CK = 115 / ANTON.cap; CW = ANTON.glyphs(CATS[2], CK, .02)[1]; CX0 = 526 - CW / 2; CY = (118, 252, 386); LCAT = [layout(ANTON, s, CK, CX0 + ANTON.glyphs(s, CK, .02)[1] / 2, y, .02) for s, y in zip(CATS, CY)]
 def cats(c, t):
     if t < E["cats"]: return
     T = (E["youth"], E["beg"], E["inter"]); on = [ease(t, T[0] - .06, .18), ease(t, T[1] - .08, .22), ease(t, T[2] - .08, .22)]; act = (on[0] * (1 - on[1]), on[1] * (1 - on[2]), on[2]); o = ease(t, E["out4"], 23.66 - E["out4"])
     y = CY[0] + (CY[1] - CY[0]) * on[1] + (CY[2] - CY[1]) * on[2]; a = on[0] * (1 - o)
-    if a > 0: x = CX0 - 34; h = 46; c.drawLine(x + 2, y - h + 7, x + 2, y + h + 7, line(NAVY, 10, .45 * a, blur=5)); c.drawLine(x, y - h, x, y + h, line(BLUE, 22, .30 * a, blur=10)); c.drawLine(x, y - h, x, y + h, line(BLUE, 10, a))
+    if a > 0: x = CX0 - 38; h = 57; c.drawLine(x + 2, y - h + 7, x + 2, y + h + 7, line(NAVY, 10, .45 * a, blur=5)); c.drawLine(x, y - h, x, y + h, line(BLUE, 22, .30 * a, blur=10)); c.drawLine(x, y - h, x, y + h, line(BLUE, 10, a))
     for j, L in enumerate(LCAT):
         k = act[j]; pal = {q: tuple(mix(m, z, k) for m, z in zip(W_[q], B_[q])) if q in ("face", "side") else B_[q] for q in B_}
         if k * (1 - o) > .02:
@@ -123,9 +123,9 @@ def cats(c, t):
 
 
 # ------------------------------------------------------------------ 7. closing sign: 20.02. over HALA SL(pin)DES
-FX, FY, FW = 742, 566, 612; LSL = layout(ANTON, "SLODES", fit(ANTON, "SLODES", FW), FX, FY); CS = LSL[0][4]; XL = FX - FW / 2
-HS = 88 / ANTON.cap; LH = layout(ANTON, "HALA", HS, XL + ANTON.glyphs("HALA", HS, .012)[1] / 2 + 4, FY - CS / 2 - 74)
-YB = 432; SBG = fit(ANTON, "20.02.", 900); LBG = layout(ANTON, "20.02.", SBG, 540, YB); KB = 92 / LBG[0][4]; XE = XL + 450 * KB + 2; YE = FY - CS / 2 - 74 - 44 - 78
+SS = 231 / ANTON.cap; FW = ANTON.glyphs("SLODES", SS, .004)[1]; FX, FY = 1030 - FW / 2, 418; LSL = layout(ANTON, "SLODES", SS, FX, FY, .004); CS = LSL[0][4]; XL = FX - FW / 2
+HC = 106; HS = HC / ANTON.cap; LH = layout(ANTON, "HALA", HS, XL + ANTON.glyphs("HALA", HS, .012)[1] / 2 + 4, FY - CS / 2 - 20 - HC / 2)
+YB = 432; SBG = fit(ANTON, "20.02.", 900); LBG = layout(ANTON, "20.02.", SBG, 540, YB); KB = 88 / LBG[0][4]; XE = XL + 450 * KB + 2; YE = FY - CS / 2 - 20 - HC - 20 - 44
 def closing(c, t):
     if t < E["date2"]: return
     g = ease(t, E["shrink"], .46); z = lerp(1, KB, g); c.save(); c.translate(lerp(540, XE, g), lerp(YB, YE, g)); c.scale(z, z); c.translate(-540, -YB); sw = lerp(-200, 1400, u01(t, E["date2"] + .38, .5)) if g == 0 and t > E["date2"] + .38 else None

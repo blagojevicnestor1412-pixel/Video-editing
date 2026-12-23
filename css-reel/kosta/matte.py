@@ -53,6 +53,17 @@ def matte(f, soft=9, n=0):
     inner = cv2.erode(s, EL(5), borderValue=1); a = np.maximum(a, cv2.GaussianBlur(inner.astype(np.float32), (0, 0), .8)); return (cv2.GaussianBlur(a, (0, 0), .5) * 255 + .5).astype(np.uint8)
 
 
+def palm(f, old):
+    """last frames: the hand rushes at the lens. Its blurred edge is read from how far the colour leaves the grey wall towards skin,
+    relative to the skin right next to it; the head keeps the normal matte."""
+    g = cv2.GaussianBlur(f.astype(np.float32), (0, 0), 1.7); c = g[..., 2] - g[..., 0]; wall = pushpull(np.repeat(c[..., None], 3, 2), (1 - cv2.dilate((old > 8).astype(np.uint8), EL(31))).astype(np.float32))[..., 0]; c = c - wall
+    skin = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(c, (0, 0), 3.0), EL(27)), (0, 0), 7.0); a = np.clip((c / np.maximum(skin, 16) - .20) / .50, 0, 1); a = a * a * (3 - 2 * a)
+    L = g @ np.array([.114, .587, .299], np.float32); hair = cv2.morphologyEx(((L < 72) & (g[..., 2] - g[..., 0] < 26)).astype(np.uint8), cv2.MORPH_OPEN, EL(9)); hair[:, 330:] = 0; hair = comps(hair, 700)
+    top = np.where(hair.any(0), hair.argmax(0), 1280).astype(np.float32); head = (np.arange(f.shape[0])[:, None] >= top[None] - 9).astype(np.float32); head[:, 330:] = 0; head[620:, :] = 1
+    return (np.maximum(a, old / 255.0 * cv2.GaussianBlur(head, (0, 0), 2.5)) * 255 + .5).astype(np.uint8)
+
+
 if __name__ == "__main__":
     src, out, A, Z = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); os.makedirs(out, exist_ok=True)
-    for n in range(A, Z): cv2.imwrite(f"{out}/{n:05d}.png", matte(cv2.imread(f"{src}/{n:05d}.png"), 24 if n >= 1300 else 9, n), [cv2.IMWRITE_PNG_COMPRESSION, 2])
+    for n in range(A, Z):
+        f = cv2.imread(f"{src}/{n:05d}.png"); a = matte(f, 24 if n >= 1300 else 9, n); a = palm(f, a) if 1303 <= n <= 1310 else a; cv2.imwrite(f"{out}/{n:05d}.png", a, [cv2.IMWRITE_PNG_COMPRESSION, 2])
