@@ -1,7 +1,8 @@
-"""Kosta reel sound: his original voice untouched in front, a quiet rhythmic instrumental under it, three discreet accents.
+"""Kosta reel sound: his original voice and three discreet accents. The delivered version has no music;
+--music adds the quiet rhythmic instrumental.
 
 The pulse is set so that beats fall on the date (5.17 s), the stop on 77 (17.28 s) and the Slodes pin (25.1 s).
-usage: python3 audio.py SOURCE.mp4 OUTDIR   -> voice.wav music.wav sfx.wav mix.wav (48 kHz)
+usage: python3 audio.py SOURCE.mp4 OUTDIR [--music]   -> voice.wav sfx.wav (music.wav) mix.wav (48 kHz)
 """
 import importlib.util, os, subprocess, sys
 import numpy as np
@@ -49,15 +50,16 @@ def sfx():
 
 
 if __name__ == "__main__":
-    src, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True)
+    src, out = sys.argv[1:3]; with_music = "--music" in sys.argv; os.makedirs(out, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-vn", "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", out + "/_v.wav"], check=True); v = sf.read(out + "/_v.wav")[0]; v = np.vstack([v, np.zeros((max(0, L - len(v)), 2))])[:L]
     mu, fx = music(), sfx(); wr = lambda x, p: sf.write(f"{out}/{p}.wav", x, SR, subtype="FLOAT")
     wr(mu, "_m"); mu *= 10 ** ((-25.5 - A.lufs(out + "/_m.wav")[0]) / 20)                                       # 11 LU below the voice before ducking
     env = np.clip(A.follower(v, .010, .28) / .20, 0, 1); mid = A.sosfiltfilt(A.butter(2, [700 / 24000, 4500 / 24000], "bandpass", output="sos"), mu, axis=0)
     mu = (mu - mid * (.5 * env)[:, None]) * 10 ** (-5.0 * env / 20)[:, None]; fx *= .55
-    mix = v + mu + fx; wr(mix, "_x"); g = 10 ** ((-14.0 - A.lufs(out + "/_x.wav")[0]) / 20)
+    mu = mu if with_music else mu * 0; mix = v + mu + fx; wr(mix, "_x"); g = 10 ** ((-14.0 - A.lufs(out + "/_x.wav")[0]) / 20)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out + "/_x.wav", "-af", f"volume={g:.5f},aresample=192000,alimiter=limit=0.84:attack=2:release=60:level=0,aresample={SR}", "-c:a", "pcm_s24le", out + "/mix.wav"], check=True)
-    for k, x in (("voice", v), ("music", mu), ("sfx", fx)): wr(x * g, k)
-    a = env > .5; print("mix LUFS / dBTP", A.lufs(out + "/mix.wav"), "gain %.2f dB" % (20 * np.log10(g)), {k: A.lufs(f"{out}/{k}.wav") for k in ("voice", "music", "sfx")})
-    print("voice over music+sfx while he speaks: %.1f dB" % (10 * np.log10((v[a] ** 2).mean() / ((mu + fx)[a] ** 2).mean())), "| beats on date/77/Slodes:", [round(b(k), 3) for k in (8, 28, 41)])
+    stems = [("voice", v), ("sfx", fx)] + ([("music", mu)] if with_music else [])
+    for k, x in stems: wr(x * g, k)
+    a = env > .5; print("mix LUFS / dBTP", A.lufs(out + "/mix.wav"), "gain %.2f dB" % (20 * np.log10(g)), {k: A.lufs(f"{out}/{k}.wav") for k, _ in stems})
+    print("voice over everything else while he speaks: %.1f dB" % (10 * np.log10((v[a] ** 2).mean() / ((mu + fx)[a] ** 2).mean())), "| beats on date/77/Slodes:", [round(b(k), 3) for k in (8, 28, 41)])
     [os.remove(f"{out}/{f}.wav") for f in ("_v", "_m", "_x")]
