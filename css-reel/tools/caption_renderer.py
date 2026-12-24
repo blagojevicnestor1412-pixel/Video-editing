@@ -52,13 +52,12 @@ STYLE = dict(
     # glow (sigma in em, gain = peak opacity contribution)
     glow_white=((0.04, 0.40), (0.15, 0.45)),
     glow_red=((0.04, 0.55), (0.16, 0.75)),
+    cap_em=0.727,           # cap height of the caption font, em (Inter Display)
     shadow=None,            # optional soft drop shadow: (sigma em, offset down em, opacity, (r, g, b))
     # motion blur
     shutter=0.5,            # fraction of a frame (180 degrees)
     mb_samples=8,
 )
-
-CAP_HEIGHT_EM = 0.727       # Inter Display cap height
 
 
 def ease_out_cubic(u):
@@ -173,7 +172,7 @@ class CaptionRenderer:
                 w.glyphs = c.font.shape(w.text)
         sig_max = max(s for s, _ in self.st["glow_white"] + self.st["glow_red"]) * self.size
         self.pad = int(math.ceil(3.2 * sig_max + self.st["in_slide"] * self.size))
-        baseline = self.st["center_y"] * height + CAP_HEIGHT_EM * self.size / 2
+        baseline = self.st["center_y"] * height + self.st["cap_em"] * self.size / 2
         top = int(math.floor(baseline - 1.05 * self.size - self.pad))
         bottom = int(math.ceil(baseline + 0.30 * self.size + self.pad))
         self.region = (max(0, top), min(height, bottom))
@@ -242,7 +241,7 @@ class CaptionRenderer:
             canvas = np.zeros((rh, self.W), np.float32)
             for j, (gid, gxp, yo) in enumerate(gx):
                 px = x0 + gxp + te * j
-                py = self.baseline - (1 - c.scale) * CAP_HEIGHT_EM * self.size / 2 + dy - yo
+                py = self.baseline - (1 - c.scale) * self.st["cap_em"] * self.size / 2 + dy - yo
                 ix, iy = math.floor(px), math.floor(py)
                 bmp, left, topb = font.glyph(gid, px - ix, py - iy)
                 if bmp.size == 0:
