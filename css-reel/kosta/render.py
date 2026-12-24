@@ -19,7 +19,7 @@ from tl import E, FPS, N, WINDOWS, shot
 cv2.setNumThreads(1)
 SW, SH = 720, 1280                                                           # source frames, mattes and tracks
 LH = 960                                                                   # graphics never reach below this line (1080x1920 units)
-def setres(r): global W, H, K; W, H, K = SW * r, SH * r, r * SW / 1080
+def setres(r): global W, H, K; W, H, K = int(SW * r), int(SH * r), r * SW / 1080
 setres(1)
 S = np.diag([1.5, 1.5, 1.0]); Si = np.linalg.inv(S)
 rgb = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))

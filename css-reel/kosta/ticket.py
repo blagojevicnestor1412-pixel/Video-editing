@@ -21,10 +21,12 @@ def _grain():
     for sg, amt in ((a, 26), (-a, 34)):                                      # dark fibres on the paper; paper showing through the ink
         al = (np.clip(sg, 0, 1) * amt).astype(np.uint8); v = np.zeros((n, n, 4), np.uint8); v[..., 3] = al
         if amt == 34: v[..., :3] = al[..., None]
-        out.append(skia.Image.fromarray(v, colorType=skia.kBGRA_8888_ColorType))
+        im = skia.Image.fromarray(v, colorType=skia.kBGRA_8888_ColorType); sf = skia.Surface(n, n); sf.getCanvas().drawImage(im, 0, 0); out.append(sf.makeImageSnapshot())      # converted once: a raw array would be converted again at every draw
     return out
 DARK, WORN = _grain()
-def grain(img, a): p = skia.Paint(AntiAlias=True); m = skia.Matrix(); m.setScale(.62, .62); p.setShader(img.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear), m)); p.setAlphaf(a); return p
+def _paint(img): p = skia.Paint(AntiAlias=True); m = skia.Matrix(); m.setScale(.62, .62); p.setShader(img.makeShader(skia.TileMode.kRepeat, skia.TileMode.kRepeat, skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear), m)); return p
+GRAIN = {id(i): _paint(i) for i in (DARK, WORN)}                             # kept and copied: setShader repacks the whole picture on every call
+def grain(img, a): p = skia.Paint(GRAIN[id(img)]); p.setAlphaf(a); return p
 def sheet(x0, y0, x1, y1, r=22, bites=(), br=19):
     """a ticket: rounded corners, half circles punched where it tears"""
     p = skia.Path(); p.addRoundRect(skia.Rect.MakeLTRB(x0, y0, x1, y1), r, r)
