@@ -93,7 +93,7 @@ def _cell(a):
     w, f, tw = a; global _S
     if "_S" not in globals(): cv2.setNumThreads(1); _S = Cut(w)
     o, ga, ca = _S.compose(f); o = cv2.resize(o, (tw, tw * 16 // 9), interpolation=cv2.INTER_AREA) if tw != R.W else o.copy(); z = tw / 324; [cv2.putText(o, f"{f} {f / FPS:.2f}", (5, int(16 * z)), 0, .45 * z, c, b) for c, b in (((0, 0, 0), 3), ((0, 255, 255), 1))]; return o
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser(); ap.add_argument("work"); ap.add_argument("--frames"); ap.add_argument("--sheet"); ap.add_argument("--cols", type=int, default=7); ap.add_argument("--tw", type=int, default=360); ap.add_argument("--range", nargs=2, type=int); ap.add_argument("--out"); ap.add_argument("--uhd", action="store_true"); ap.add_argument("--hd", action="store_true"); a = ap.parse_args(); R.setres(3 if a.uhd else 1.5)
     if a.frames:
         from multiprocessing import Pool
@@ -105,3 +105,4 @@ if __name__ == "__main__":
                                                                        "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv", "-video_track_timescale", "12800", a.out], stdin=subprocess.PIPE)
     for f in range(A, Z): o, ga, ca = s.compose(f); p.stdin.write(o.tobytes()); print("F", f, ga, ca, flush=True)
     p.stdin.close(); sys.exit(p.wait())
+if __name__ == "__main__": main()

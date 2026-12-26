@@ -1,10 +1,10 @@
 """Check the rendered parts of "A Axope" and join them with the sound, without another picture encode.
-usage: python3 finish_axope.py PARTS_DIR SOUND(.wav, or .mp4 to copy its track) OUT.mp4"""
+usage: python3 finish_axope.py PARTS_DIR SOUND(.wav, or .mp4 to copy its track) OUT.mp4 [FRAMES, 1344 for the new clip]"""
 import glob, re, subprocess, sys
 from tl import FPS, N
 from axope import E
 from axope_seq import WIN
-parts, snd, out = sys.argv[1:4]; F = {}
+parts, snd, out = sys.argv[1:4]; F = {}; N = int(sys.argv[4]) if len(sys.argv) > 4 else N
 for p in glob.glob(parts + "/*.log"):
     for a, b, c in re.findall(r"^F (\d+) (\d+) (\d+)$", open(p).read(), re.M): F[int(a)] = (int(b), int(c))
 assert sorted(F) == list(range(N)), f"{len(F)} frames"

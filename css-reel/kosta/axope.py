@@ -75,14 +75,16 @@ def ruler(c, t):
 
 # ------------------------------------------------------------------ 6. three categories, one travelling accent
 CT = 126; CX0 = 54; CY = tuple(44 + CT / 2 + i * (CT + 19) for i in range(3)); LCAT = [left(AC, s, CT, CX0, y, .014) for s, y in zip(g.CATS, CY)]       # V2 115
-def cats(c, t):
+def cats(c, t, solid=False):                                                  # solid: over a moving shot the resting rows are greyed instead of see-through
     if t < E["cats"]: return
     T = (E["youth"], E["beg"], E["inter"]); on = [ease(t, T[0] - .06, .18), ease(t, T[1] - .08, .22), ease(t, T[2] - .08, .22)]; act = (on[0] * (1 - on[1]), on[1] * (1 - on[2]), on[2]); o = ease(t, E["out4"], 23.66 - E["out4"])
     y = CY[0] + (CY[1] - CY[0]) * on[1] + (CY[2] - CY[1]) * on[2]; a = on[0] * (1 - o)
     if a > 0: x = CX0 - 30; h = 60; c.drawLine(x + 2, y - h + 7, x + 2, y + h + 7, line(NAVY, 12, .45 * a, blur=5)); c.drawLine(x, y - h, x, y + h, line(BLUE, 24, .30 * a, blur=10)); c.drawLine(x, y - h, x, y + h, line(BLUE, 12, a))
     for j, L in enumerate(LCAT):
         k = act[j]; pal = {q: tuple(mix(m, z, k) for m, z in zip(W_[q], B_[q])) if q in ("face", "side") else B_[q] for q in B_}
-        dim = lerp(1, .74 + .26 * k, on[0]); c.saveLayer(None, skia.Paint(Alphaf=dim)); fold(c, L, t, E["cats"] + j * .09, .30, .010, E["out4"] + (0 if j < 2 else .02), depth=16, shadow=.46, od=.14, glow=.36 * k, **pal); c.restore()
+        dim = lerp(1, .74 + .26 * k, on[0])
+        if solid: pal = {q: tuple(mix(m, "#A2A6AB", 1 - dim) for m in v) if q in ("face", "side") else v for q, v in pal.items()}; dim = 1
+        c.saveLayer(None, skia.Paint(Alphaf=dim)); fold(c, L, t, E["cats"] + j * .09, .30, .010, E["out4"] + (0 if j < 2 else .02), depth=16, shadow=.46, od=.14, glow=.36 * k, **pal); c.restore()
 
 
 # ------------------------------------------------------------------ 7. the date, then HALA SLODES in one hit
