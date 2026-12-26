@@ -42,5 +42,5 @@ python3 audio_axope.py SOURCE.mp4 SOUND
 python3 finish_axope.py PARTS SOUND/mix.wav OUT.mp4
 ```
 
-`render_new.py` and `audio_new.py` put the same signs, captions and hit on the new clip itself (`CLIP4K`): its shots, zooms, length and sound stay, and no part of it is enlarged.
+`render_new.py` and `audio_new.py` put the same signs and captions, with the calm ending of version A, on the new clip itself (`CLIP4K`): its shots, zooms, length and sound stay, and no part of it is enlarged.
 Same steps as above with these two files and `python3 finish_axope.py PARTS SOUND/mix.wav OUT.mp4 1344`.

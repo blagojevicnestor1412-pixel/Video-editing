@@ -1,4 +1,4 @@
-""""A Axope" on the new clip itself: its shots, its zooms, its length and its sound; signs, captions and the hit are those of axope.py and axope_seq.py.
+""""A Axope" on the new clip itself: its shots, its zooms, its length and its sound; signs and captions are those of axope.py and axope_seq.py, the ending is the one of version A (closing_stay).
 Kosta stands in the same frames as in the old copy, so mattes and wall tracking are reused; where the clip is zoomed, they get the same zoom.
 In the zoomed shots the picture is set lower (LOW), so the top of his head stays where the cut finds it and the signs keep their room; the wall that comes in above is the same wall, from the wider old copy.
 
@@ -31,7 +31,8 @@ class Cut(B.Cut):
         if x < 0: m = np.minimum(m, np.clip((r.shape[1] - 5 - e) / 60, 0, 1))
         if x > 0: m = np.minimum(m, np.clip((e - 4) / 60, 0, 1))
         m = (m * m * (3 - 2 * m)).astype(np.float32)[..., None]; t[:] = t * (1 - m) + r * m; return (o + .5).astype(np.uint8)
-    def cam(s, i, t): return s.shake(t) if s.edl[i][4] == "s7" else np.eye(3)
+    def shake(s, t): return np.eye(3)                                        # the ending is the calm one of version A
+    def cam(s, i, t): return np.eye(3)
     def graphic(s, i, f):
         t = f / FPS
         if f >= 1314: return None
@@ -41,7 +42,7 @@ class Cut(B.Cut):
             if t < E["cats"]: return None
             if f >= 1141: return X.cats, 0, 960
             return (lambda c, q: (s.shade(c, q), X.cats(c, q, True))), 0, 960
-        if f >= 1182: Z = s.zoom(f); A = Z @ s.track("s7", min(f, 1296)) @ np.linalg.inv(Z); return (lambda c, q: (c.concat(R.g.mat(s.shake(q) @ A)), X.closing(c, q, A[0, 0]))), 0, 1100
+        if f >= 1182: Z = s.zoom(f); A = Z @ s.track("s7", min(f, 1296)) @ np.linalg.inv(Z); return (lambda c, q: (c.concat(R.g.mat(A)), X.closing_stay(c, q, A[0, 0]))), 0, 1100
     def shade(s, c, t):
         """over the sparring the top of the picture sinks a little, so light letters stand off the bright mat"""
         a = .34 * X.ease(t, E["cats"], .35); c.drawRect(X.skia.Rect.MakeWH(1080, 900), X.skia.Paint(Shader=X.skia.GradientShader.MakeLinear([(0, 0), (0, 900)], [X.skia.Color4f(.03, .09, .17, a * k).toColor() for k in (1, .92, .45, 0)], [0, .5, .75, 1])))

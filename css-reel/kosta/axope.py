@@ -105,5 +105,23 @@ def closing(c, t, zoom=1.0):
     c.restore(); c.restore()
 
 
+# the ending of version A in Axope: the date shrinks into the corner and stays above HALA SLODES to the end; no hit, no shake
+WDS = wid(AD, "20.02.", CH); YS1 = YH - 14; LHS = left(AX, "HALA", CH, SX + WDS + 62, YS1); KB = CH / CBG
+def closing_stay(c, t, zoom=1.0):
+    if t < E["date2"]: return
+    k = ease(t, E["shrink"], .46); z = lerp(1 / zoom, KB, k); c.save(); c.translate(lerp(540, SX + WDS / 2, k), lerp(YB, YS1, k)); c.scale(z, z); c.translate(-546, -YB); sw = lerp(-200, 1400, u01(t, E["date2"] + .38, .5)) if k == 0 and t > E["date2"] + .38 else None
+    fold(c, LBG, t, E["date2"], .32, .018, depth=lerp(32, 58, k), sweep=sw, glow=.20, **B_); c.restore()
+    if t < E["hala"]: return
+    fold(c, LHS, t, E["hala"], .28, .016, depth=18, **W_)
+    for i, (ch, p, x, y, h) in enumerate(LSL):
+        t0 = E["hala"] + .05 + i * .020
+        if ch != "O": fold(c, [(ch, p, x, y, h)], t, t0, .32, 0, depth=28, glow=.22, sweep=lerp(200, 1300, u01(t, E["slodes"] + .20, .7)) if t > E["slodes"] + .2 else None, **B_); continue
+        u = soft(t, t0 + .02, .34)
+        if u <= 0: continue
+        k = t - E["slodes"] - .04
+        if 0 < k < .8: q = u01(k, 0, .8); r = ocubic(q); c.drawOval(skia.Rect.MakeLTRB(x - 40 - 150 * r, y + h * .5 - 8 - 34 * r, x + 40 + 150 * r, y + h * .5 + 8 + 34 * r), line(BLUE, 7 * (1 - q) + 1, .8 * (1 - q)))
+        relief(c, pin_path(h * 1.10), x, y - h * .05 - 104 * (1 - u), h, depth=28, dz=40 * (1 - u), a=min(1, u * 1.6), shadow=.5, **W_)
+
+
 SIZES = {"SLEDEĆI": (C1, 218), "PUT?": (C2Q, 138), "PUT": (C2, 177), "20.02.": (CD, 349), "CSS": (CC, 196), "GRAND PRIX": (CG, 165), "BEOGRAD": (CR, 89), "77": (C7, 269), "DO/KG": (CK, 98), "kategorije": (CT, 126), "20.02. kraj": (CBG, 342), "SLODES": (CS, 249), "HALA": (CH, 126)}
 if __name__ == "__main__": print({k: f"{a:.0f}/{b} = {a / b:.2f}x" for k, (a, b) in SIZES.items()}); print("ends", {n: (round(min(x + p.computeTightBounds().left() for _, p, x, *_ in L)), round(max(x + p.computeTightBounds().right() for _, p, x, *_ in L))) for n, L in (("SLEDEĆI", L1), ("PUT?", LQ), ("PUT", LP), ("20.02.", LD), ("CSS", LC), ("GRAND PRIX", LG), ("BEOGRAD", LB), ("YOUTH", LCAT[0]), ("BEGINNER", LCAT[1]), ("INTERMEDIATE", LCAT[2]), ("20.02. kraj", LBG), ("HALA", LH), ("SLODES", [q for q in LSL if q[1]]))})
