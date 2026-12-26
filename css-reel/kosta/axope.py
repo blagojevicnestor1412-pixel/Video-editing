@@ -1,0 +1,107 @@
+"""Sequence "A Axope": a copy of a3d.py with Axope in every remaining sign. Letter heights, places, colours, relief and timing are those of a3d.py;
+the number after "a3d" is the old height. Signs of the introduction (KOSTA, VIN, VIN ZEMUN) and the print on the mat are gone, their words are captions.
+Design space 1080x1920."""
+import skia
+import graphics as g
+from a3d import fold, relief, wid, cap_for, lay, left
+from axotype import Axope
+from graphics import BLUE, B_, NAVY, W_, bar, ease, soft, ss
+from mg import fill, line, lerp, mix, ocubic, pin_path, u01
+import tl
+E = dict(tl.E, out1=8.08, end1=8.28, gone=.06, hit=24.76, shake=24.80, bye=25.60)     # the first sign leaves before "Cao"; the date is gone within three frames; HALA SLODES lands on "Ha-"
+AX, AC, AD, AB = Axope(.735, .012), Axope(.712, .0125), Axope(.70), Axope(1.0)                                       # long lines are narrower at full stem weight; 77, DO and KG are drawn as they are
+TR = .028                                                                    # room for the side walls between square letters
+wid = (lambda w: lambda f, s, cap, tr=None: w(f, s, cap, TR if tr is None else tr))(wid); lay = (lambda w: lambda f, s, cap, cx, cy, tr=None: w(f, s, cap, cx, cy, TR if tr is None else tr))(lay)
+left = lambda f, s, cap, x0, cy, tr=None: lay(f, s, cap, x0 + wid(f, s, cap, tr) / 2, cy, tr); cap_for = lambda f, s, w, tr=None: 100 * w / wid(f, s, 100, tr)
+
+
+# ------------------------------------------------------------------ 1-3. SLEDECI / PUT? -> 20.02. -> CSS GRAND PRIX + date, pin, BEOGRAD
+C1 = 218; Y1 = 84 + C1 / 2; L1 = lay(AX, "SLEDEĆI", C1, 540, Y1); X1R = 540 + wid(AX, "SLEDEĆI", C1) / 2                       # V2 180
+C2Q = 138; WQ = wid(AD, "PUT?", C2Q); C2 = min(cap_for(AD, "PUT", WQ), 177); Y2 = 338; XQ = 1046 - WQ / 2                     # row two stands free to the right of his head; PUT takes the room of the "?"
+LQ = lay(AD, "PUT?", C2Q, XQ, Y2 + C2Q / 2); LP = lay(AD, "PUT", C2, XQ, Y2 + C2 / 2)
+CD = cap_for(AD, "20.02.", 1034); YD = 52 + CD / 2; LD = lay(AD, "20.02.", CD, 540, YD)                             # V2 298
+CC = 196; YC = 38 + CC / 2; CG = cap_for(AX, "GRAND PRIX", 1026); YG = 38 + CC + 20 + CG / 2; LG = lay(AX, "GRAND PRIX", CG, 540, YG); XL = 540 - 513
+LC = left(AX, "CSS", CC, XL, YC); CR = 89; KD = CR / CD; YR1, YR2 = 38 + CR / 2, 38 + CC - CR / 2; WB = wid(AX, "BEOGRAD", CR); XB = 1053 - WB; LB = left(AX, "BEOGRAD", CR, XB, YR2); PH = 112; XP = XB - 24 - PH * .33; XD = XP - PH * .33 + wid(AD, "20.02.", CR) / 2
+def sign_next(c, t):
+    if t < E["next_in"] or t > E["end1"]: return
+    v = ease(t, E["date"], .42); y0 = Y2 + C2 + 34; yt = YD - CD / 2 - 40; yl = lerp(y0, yt, v)                               # the underline lifts the question away and leaves the date behind it
+    if v < 1:
+        q = ease(t, E["q_out"], .42); c.save()
+        if v > 0: c.clipRect(skia.Rect.MakeLTRB(-50, -700, 1130, yl - 6))
+        dy = yl - y0; f = 1 - ease(t, E["date"] + .14, .24)
+        for i, (ch, p, x, y, h) in enumerate(L1):
+            u = soft(t, E["next_in"] + i * .016, .34)
+            if u > 0: relief(c, p, x, y + 16 * (1 - u) + dy, h, a=min(1, u * 1.9) * f, depth=26, rx=-70 * (1 - u), dz=26 * (1 - u), shadow=.5, **W_)
+        for i, (ch, p, x, y, h) in enumerate(LQ):
+            u = soft(t, 3.60 + i * .018, .32); z = 1
+            if u <= 0: continue
+            if ch == "?":
+                if q < 1: relief(c, p, x + 40 * q, y + 14 * (1 - u) + dy, h, a=min(1, u * 1.9) * (1 - q) * f, depth=22, rx=-70 * (1 - u), ry=46 * q, dz=26 * (1 - u), shadow=.45, **B_)
+                continue
+            _, _, xb, yb, hb = LP[i]; z = lerp(1, hb / h, q); c.save(); c.translate(lerp(x, xb, q), lerp(y, yb, q) + 14 * (1 - u) + dy); c.scale(z, z); c.translate(-540, -y)
+            relief(c, p, 540, y, h, a=min(1, u * 1.9) * f, depth=22, rx=-70 * (1 - u), dz=26 * (1 - u), shadow=.45, **W_); c.restore()
+        c.restore()
+    if v > 0:
+        k = ease(t, E["row"], .40); o = ease(t, E["out1"], E["end1"] - E["out1"]); z = lerp(1, KD, k); c.save()
+        if v < 1: c.clipRect(skia.Rect.MakeLTRB(-50, yl + 4, 1130, 900))
+        c.translate(lerp(540, XD, k), lerp(YD, YR1, k) + (1 - v) * 34 - 14 * o); c.scale(z, z); c.translate(-540, -YD); sw = lerp(-200, 1400, u01(t, E["date"] + .42, .62)) if k == 0 and t > E["date"] + .42 else None
+        for ch, p, x, y, h in LD: relief(c, p, x, y, h, a=1 - o, glow=.20, depth=lerp(30, 60, k), rx=58 * o, sweep=sw, shadow=.5, **B_)
+        c.restore()
+    e = soft(t, E["line"], .42); X0, X1 = XQ - WQ / 2, XQ + WQ / 2
+    if e > 0 and v < 1: a0, a1 = lerp(X0, 60, v), lerp(X1, 1020, v); bar(c, a0, a0 + (a1 - a0) * e, yl, a=1 - ease(t, E["date"] + .26, .14))
+    if t >= E["css"]: fold(c, LC, t, E["css"], .34, .024, E["out1"], depth=26, **W_); fold(c, LG[:5], t, E["grand"], .32, .016, E["out1"], depth=24, **W_); fold(c, LG[5:], t, E["prix"], .32, .016, E["out1"], depth=24, **W_)
+    if t >= E["city"]:
+        u = soft(t, E["city"], .32); o = ease(t, E["out1"], .18); relief(c, pin_path(PH), XP, YR2 - 6 - 40 * (1 - u) - 14 * o, PH, depth=18, a=min(1, u * 1.8) * (1 - o), shadow=.45, **W_); fold(c, LB, t, E["city"] + .05, .28, .012, E["out1"], depth=18, glow=.18, **B_)
+
+
+# ------------------------------------------------------------------ 5. DO 77 KG
+C7 = 269; Y7 = 58 + C7 / 2; CK = 98                                          # V2 224 and 82
+def ruler(c, t):
+    if not E["ruler"] <= t < E["end3"]: return
+    u = soft(t, E["ruler"], .34); o = ease(t, E["out3"], E["end3"] - E["out3"]); r = u01(t, E["run"], E["stop"] - E["run"]); v = lerp(62, 77, lerp(ss(r), ocubic(r), .5)); cx, y = 540, 416; c.save(); c.translate(0, 26 * (1 - u) - 14 * o); c.saveLayer(None, skia.Paint(Alphaf=u * (1 - o)))
+    c.save(); hw = 490 * lerp(.55, 1, u); c.clipRect(skia.Rect.MakeLTRB(cx - hw, y - 60, cx + hw, y + 80)); gap = 31.0
+    for k in range(int(v) - 18, int(v) + 20):
+        X = cx + (k - v) * gap; f = max(0, 1 - abs(X - cx) / 490) ** .5; near = max(0, 1 - abs(k - v) / 2.2); h = (54 if k % 10 == 0 else 40 if k % 5 == 0 else 25) + 16 * near; lw = 8 if k % 10 == 0 else 5.8
+        c.drawLine(X + 2, y - h / 2 + 5, X + 2, y + h / 2 + 5, line(NAVY, lw + 1, .75 * f, blur=3.5)); c.drawLine(X, y - h / 2, X, y + h / 2, line(mix("#FFFFFF", BLUE, near), lw, f))
+    c.restore(); tri = skia.Path(); tri.moveTo(cx - 16, y - 62); tri.lineTo(cx + 16, y - 62); tri.lineTo(cx, y - 40); tri.close(); c.save(); c.translate(2, 5); c.drawPath(tri, fill(NAVY, .5, 3)); c.restore(); c.drawPath(tri, fill(BLUE)); c.restore()
+    n = soft(t, E["num"], .26)
+    if n > 0 and o < 1:
+        q = round(t * 50) / 50; r1 = u01(q, E["run"], E["stop"] - E["run"]); s = str(int(round(lerp(62, 77, lerp(ss(r1), ocubic(r1), .5))))); a = min(1, n * 1.6) * (1 - o); yy = Y7 + 18 * (1 - n) - 14 * o; hit = ease(t, E["stop"] - .06, .16); pal = {k: tuple(mix(x, z, hit) for x, z in zip(W_[k], B_[k])) if k in ("face", "side") else B_[k] for k in B_}; L77 = lay(AB, "77", C7, cx, yy); half = wid(AB, "77", C7) / 2
+        for j, (ch, p, x, y1, h) in enumerate(lay(AB, s, C7, cx, yy)): relief(c, p, L77[j][2], y1, h, a=a, glow=.24 * hit, depth=28, shadow=.5, **pal)
+        base = yy + C7 / 2 - CK / 2
+        for L in (left(AB, "DO", CK, cx - half - 26 - wid(AB, "DO", CK), base), left(AB, "KG", CK, cx + half + 26, base)):
+            for ch, p, x, y1, h in L: relief(c, p, x, y1, h, a=a, depth=16, shadow=.45, **W_)
+
+
+# ------------------------------------------------------------------ 6. three categories, one travelling accent
+CT = 126; CX0 = 54; CY = tuple(44 + CT / 2 + i * (CT + 19) for i in range(3)); LCAT = [left(AC, s, CT, CX0, y, .014) for s, y in zip(g.CATS, CY)]       # V2 115
+def cats(c, t):
+    if t < E["cats"]: return
+    T = (E["youth"], E["beg"], E["inter"]); on = [ease(t, T[0] - .06, .18), ease(t, T[1] - .08, .22), ease(t, T[2] - .08, .22)]; act = (on[0] * (1 - on[1]), on[1] * (1 - on[2]), on[2]); o = ease(t, E["out4"], 23.66 - E["out4"])
+    y = CY[0] + (CY[1] - CY[0]) * on[1] + (CY[2] - CY[1]) * on[2]; a = on[0] * (1 - o)
+    if a > 0: x = CX0 - 30; h = 60; c.drawLine(x + 2, y - h + 7, x + 2, y + h + 7, line(NAVY, 12, .45 * a, blur=5)); c.drawLine(x, y - h, x, y + h, line(BLUE, 24, .30 * a, blur=10)); c.drawLine(x, y - h, x, y + h, line(BLUE, 12, a))
+    for j, L in enumerate(LCAT):
+        k = act[j]; pal = {q: tuple(mix(m, z, k) for m, z in zip(W_[q], B_[q])) if q in ("face", "side") else B_[q] for q in B_}
+        dim = lerp(1, .74 + .26 * k, on[0]); c.saveLayer(None, skia.Paint(Alphaf=dim)); fold(c, L, t, E["cats"] + j * .09, .30, .010, E["out4"] + (0 if j < 2 else .02), depth=16, shadow=.46, od=.14, glow=.36 * k, **pal); c.restore()
+
+
+# ------------------------------------------------------------------ 7. the date, then HALA SLODES in one hit
+SX = 26; PW = .66 * 1.10; TS = .024; CS = 1018 / ((wid(AX, "SL", 100, TS) + wid(AX, "DES", 100, TS)) / 100 + PW + .10); YS = 200 + 249 / 2                                                          # a3d 249
+_a = SX + wid(AX, "SL", CS, TS) + .05 * CS; LSL = left(AX, "SL", CS, SX, YS, TS) + [("O", None, _a + PW * CS / 2, YS, CS)] + left(AX, "DES", CS, _a + PW * CS + .05 * CS, YS, TS); CH = 126; YH = 56 + CH / 2; LH = left(AX, "HALA", CH, 463, YH)                     # a3d 126
+CBG = cap_for(AD, "20.02.", 990); YB = 410; LBG = lay(AD, "20.02.", CBG, 546, YB)
+def closing(c, t, zoom=1.0):
+    if E["date2"] <= t < E["shrink"] + E["gone"]:
+        k = u01(t, E["shrink"], E["gone"]); z = lerp(1, .90, k) / zoom; c.save(); c.translate(540, YB); c.scale(z, z); c.translate(-540, -YB); c.saveLayer(None, skia.Paint(Alphaf=1 - k)); sw = lerp(-200, 1400, u01(t, E["date2"] + .38, .5)) if t > E["date2"] + .38 else None
+        fold(c, LBG, t, E["date2"], .32, .018, depth=32, sweep=sw, glow=.20, **B_); c.restore(); c.restore()
+    if t < E["hit"]: return
+    q = t - E["hit"]; z = lerp(.85, 1.06, 1 - (1 - u01(q, 0, .07)) ** 2) if q < .07 else lerp(1.06, 1, ss(u01(q, .07, .13))); cy = 262      # 85 % -> 106 % -> 100 %, then still
+    c.save(); c.translate(540, cy); c.scale(z, z); c.translate(-540, -cy); c.saveLayer(None, skia.Paint(Alphaf=u01(q, -.01, .035)))
+    for ch, p, x, y, h in LH: relief(c, p, x, y, h, depth=18, **W_)
+    for ch, p, x, y, h in LSL:
+        if ch == "O": relief(c, pin_path(h * 1.10), x, y - h * .05, h, depth=28, shadow=.5, **W_)
+        else: relief(c, p, x, y, h, depth=28, glow=.22, **B_)
+    c.restore(); c.restore()
+
+
+SIZES = {"SLEDEĆI": (C1, 218), "PUT?": (C2Q, 138), "PUT": (C2, 177), "20.02.": (CD, 349), "CSS": (CC, 196), "GRAND PRIX": (CG, 165), "BEOGRAD": (CR, 89), "77": (C7, 269), "DO/KG": (CK, 98), "kategorije": (CT, 126), "20.02. kraj": (CBG, 342), "SLODES": (CS, 249), "HALA": (CH, 126)}
+if __name__ == "__main__": print({k: f"{a:.0f}/{b} = {a / b:.2f}x" for k, (a, b) in SIZES.items()}); print("ends", {n: (round(min(x + p.computeTightBounds().left() for _, p, x, *_ in L)), round(max(x + p.computeTightBounds().right() for _, p, x, *_ in L))) for n, L in (("SLEDEĆI", L1), ("PUT?", LQ), ("PUT", LP), ("20.02.", LD), ("CSS", LC), ("GRAND PRIX", LG), ("BEOGRAD", LB), ("YOUTH", LCAT[0]), ("BEGINNER", LCAT[1]), ("INTERMEDIATE", LCAT[2]), ("20.02. kraj", LBG), ("HALA", LH), ("SLODES", [q for q in LSL if q[1]]))})

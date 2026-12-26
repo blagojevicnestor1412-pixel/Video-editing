@@ -147,6 +147,7 @@ def load_chunks(path: str, lead: float = 0.02, gap: float = 0.08, gap_short: flo
             if end - words[-1].start < min_last:
                 end = nxt - gap_short
         chunks.append(Chunk(words, words[0].start, end))
+        chunks[-1].max_width = c.get("max_width")        # optional: a longer line may use more of the frame
     return data["video"], chunks
 
 
@@ -158,8 +159,8 @@ class CaptionRenderer:
         self.font = Font(self.st["font"], self.size)
         self.fonts = {1.0: self.font}
         self.chunks = chunks
-        max_w = self.st["max_width"] * width
         for c in chunks:
+            max_w = (getattr(c, "max_width", None) or self.st["max_width"]) * width
             # auto-fit: a line wider than max_width is drawn at a proportionally smaller size
             nat = self._line_width(self.font, c, self.st["base_tracking"] * self.size)
             scale = 1.0 if nat <= max_w else round(max_w / nat, 3)
